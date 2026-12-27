@@ -204,6 +204,24 @@ test("mockups: compare, enlarge, choose, borrow; nothing inside them runs or loa
   await page.context().close();
 });
 
+test("figures: a flow and a drawing on a question, an option and a reply", async () => {
+  const s = session("figures", "form"), d = JSON.parse(readFileSync(s, "utf8")), draw = '<svg viewBox="0 0 200 60"><script>top.ran=1</script><rect x="1" y="1" width="90" height="58" fill="var(--surface)" stroke="var(--accent)"/><text x="12" y="35">Hall</text></svg>';
+  writeFileSync(join(dirname(s), "hall.svg"), `<?xml version="1.0"?>\n${draw}`);
+  d.questions[0].figure = { flow: ["Format", { plain: "Place", technical: "Venue shortlist" }, "Booking"], here: 0 };
+  d.questions[0].options[0].figure = { file: "hall.svg", alt: "A hall with one door" };
+  d.replies = [{ to: "k1", plain: "a", technical: "b", figure: { svg: draw, alt: "The same hall" } }];
+  writeFileSync(s, JSON.stringify(d));
+  const a = join(dirname(s), "a.json"); writeFileSync(a, JSON.stringify({ v: 1, session: d.id, rev: 1, tone: "technical", answers: {}, notes: [], asks: [{ id: "k1", q: "budget", text: "?" }] }));
+  for (const width of [1280, 360]) {
+    const page = await open(file(qa("build", s, "--answers", a).trim()), { width });
+    await page.locator("#q-format .flow li.here").getByText("Format").waitFor(); await page.getByText("Venue shortlist").waitFor();
+    for (const alt of ["A hall with one door", "The same hall"]) await eventually(async () => assert.ok(await page.getByAltText(alt).evaluate((e) => e.naturalWidth > 0)));
+    assert.equal(await page.evaluate("!!window.ran"), false); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (shots) await page.locator("#q-format").screenshot({ path: join(shots, `figure-${width}.png`) });
+    await page.done();
+  }
+});
+
 test("fits a phone and a narrow side panel, in light and dark", async () => {
   const s = session("narrow", "form"), url = file(qa("build", s).trim());
   for (const [width, colorScheme] of [[360, "dark"], [720, "light"]]) {
@@ -220,5 +238,7 @@ test("check stops the mistakes an agent makes", () => {
   assert.match(bad({ questions: [{ id: "a", type: "short", title: "A", clarify: c, showIf: { q: "zz" } }] }), /does not exist/);
   assert.match(bad({ questions: [{ id: "a", type: "short", title: "A", showIf: { q: "b" } }, { id: "b", type: "short", title: "B", showIf: { q: "a" } }] }), /circle/);
   assert.match(bad({ kind: "app", questions: [{ id: "ui", type: "mockup", title: "UI", options: [{ id: "a", label: "A", html: "x" }, { id: "b", label: "B", html: "x" }] }] }), /at least three mockups/);
+  assert.match(bad({ questions: [{ id: "a", type: "short", title: "A", clarify: c, figure: { svg: "<svg/>" } }] }), /needs alt/);
+  assert.match(bad({ questions: [{ id: "a", type: "short", title: "A", clarify: c, figure: { src: "https://example.com/a.png", alt: "x" } }] }), /needs flow, svg, or a file/);
   for (const s of Object.values(samples)) qa("check", join(root, "skills", s));
 });

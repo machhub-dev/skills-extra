@@ -45,10 +45,19 @@ const json = (p, or) => { try { return JSON.parse(readFileSync(p, "utf8")); } ca
 const put = (p, data, mode) => { const tmp = `${p}.${process.pid}.tmp`; writeFileSync(tmp, typeof data === "string" ? data : JSON.stringify(data, null, 2) + "\n", { mode }); renameSync(tmp, p); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// The session, with each mockup's file and stylesheet read in.
+const list = (x) => (Array.isArray(x) ? x : []);
+const figures = (s) => [...list(s?.questions).flatMap((q) => [q.figure, ...(q.options || []).map((o) => o.figure)]), ...list(s?.replies).map((r) => r.figure)].filter((f) => f?.file);
+const IMAGES = { png: "png", jpg: "jpeg", jpeg: "jpeg", webp: "webp", gif: "gif" };
+
+// The session, with the files of its mockups, stylesheets and figures read in.
 function load(raw = json(path)) {
   for (const q of Array.isArray(raw?.questions) ? raw.questions : []) for (const o of q.options || []) if (o.file) { o.html = readFileSync(resolve(dirname(path), o.file), "utf8"); delete o.file; }
   for (const q of Array.isArray(raw?.questions) ? raw.questions : []) if (q.cssFile) { q.css = readFileSync(resolve(dirname(path), q.cssFile), "utf8"); delete q.cssFile; }
+  for (const f of figures(raw)) {
+    const at = resolve(dirname(path), f.file), kind = f.file.split(".").pop().toLowerCase();
+    if (kind === "svg") f.svg = readFileSync(at, "utf8").replace(/^[\s\S]*?(?=<svg\b)/, ""); else if (IMAGES[kind]) f.src = `data:image/${IMAGES[kind]};base64,${readFileSync(at).toString("base64")}`; else throw new Error(`${f.file}: use png, jpg, webp, gif or svg.`);
+    delete f.file;
+  }
   return raw;
 }
 function checked(raw) {
@@ -72,7 +81,7 @@ const alive = async (i) => { try { return (await fetch(`http://127.0.0.1:${i.por
 async function serve() {
   let session = checked(), stamp = 0, last = Date.now();
   const token = json(SERVER, {}).token || randomBytes(18).toString("base64url"), clients = new Set();
-  const signature = () => [path, ...json(path).questions.flatMap((q) => [q.cssFile, ...(q.options || []).map((o) => o.file)].filter(Boolean).map((f) => resolve(dirname(path), f)))].map((p) => statSync(p).mtimeMs).join();
+  const signature = () => { const s = json(path); return [path, ...figures(s).map((f) => resolve(dirname(path), f.file)), ...s.questions.flatMap((q) => [q.cssFile, ...(q.options || []).map((o) => o.file)].filter(Boolean).map((f) => resolve(dirname(path), f)))].map((p) => statSync(p).mtimeMs).join(); };
   stamp = signature();
   const srv = createServer((req, res) => {
     const url = new URL(req.url, "http://x"), port = srv.address().port;

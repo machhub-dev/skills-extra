@@ -40,7 +40,7 @@ For ChatGPT canvas, Gemini Canvas, or any chat that can show an HTML file.
 
 **You can run code here:** `build`, then give the user the HTML file. This costs almost no output.
 
-**You can only write into the canvas:** copy [`../templates/qa-session.html`](../templates/qa-session.html) into it exactly, and replace only the JSON in the block with `id="qa-data"`. Write `<` inside that block as `\u003c`. The page is about 55 KB, so do this once per session.
+**You can only write into the canvas:** copy [`../templates/qa-session.html`](../templates/qa-session.html) into it exactly, and replace only the JSON in the block with `id="qa-data"`. Write `<` inside that block as `\u003c`. The page is about 60 KB, so do this once per session.
 
 Because each round costs the user a paste:
 

@@ -48,6 +48,15 @@ Every question carries a `clarify` with a `plain` and a `technical` text. The us
 
 Both say the same thing. One or two short sentences, 220 characters at most; `check` refuses more. No introductions, no "please note", no repeating the title. Start `tone` where the user already talks.
 
+### Show it when words fail
+
+One good picture can replace a paragraph. A question, an option or a reply can carry a `figure`:
+
+- **`flow`**, two to six short steps in a row, with `here` marking the step the question is about. The page draws it. Use it for "where in the process are we?".
+- **A picture**: an SVG you draw, or an image file. Use it for where something is, how parts connect, or what an option looks like.
+
+Use one only when the user would otherwise have to imagine something. Most questions need none, and a session rarely needs more than two; `check` warns when over a third of the questions have one. Then shorten the text: a figure replaces words, it does not repeat them. Never use one to decorate. The decision map is already on the page, so do not draw it again.
+
 ## 4. Open it and wait
 
 ```bash

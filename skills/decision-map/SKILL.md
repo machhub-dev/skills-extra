@@ -31,6 +31,7 @@ Order them so that the choice that closes the most doors comes first. A user who
 
 - Give each option its price: one line in `cons` for the option you recommend too. A choice with no downside listed is not a comparison.
 - Write options that a sensible person would pick. No filler to make one look good.
+- If two options differ in how parts connect or where things sit, give each a small `figure` drawn the same way. Otherwise use words.
 - Keep a branch to three levels. Deeper means it is two decisions; split the session.
 - Do not use a score or a weighting unless the user asks. Numbers hide the reason.
 

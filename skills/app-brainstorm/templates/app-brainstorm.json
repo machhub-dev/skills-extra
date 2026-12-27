@@ -32,6 +32,7 @@
     },
     {
       "id": "source", "group": "data", "type": "multi", "title": "How does a request start?",
+      "figure": { "flow": ["Something starts it", "Request", { "plain": "Someone is told", "technical": "Assigned, technician notified in the app" }, "Fixed and closed"], "here": 0, "alt": "A request starts, someone is told, and it is fixed and closed. This question is about the start." },
       "clarify": { "plain": "By a person, by the machine, or both.", "technical": "A form writes to a collection; a tag change can trigger a MACHHUB process that creates the request." },
       "options": [
         { "id": "form", "label": "Someone fills in a form", "recommended": true },

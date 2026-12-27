@@ -23,6 +23,8 @@ First round, three to six questions: the one job the first version must do, who 
 
 Ask in the user's words and keep the MACHHUB terms for the `technical` text. "By the machine" is an answer. "By a tag-change trigger" is how you build it.
 
+If the user has to picture a process to answer, put a `flow` figure on that one question. The mockups are the pictures for the rest.
+
 Say in the `goal` that it will be built on MACHHUB. Do not ask which stack to use.
 
 ## 2. Mockups
