@@ -1,0 +1,65 @@
+{
+  "v": 1,
+  "id": "team-offsite",
+  "title": "Plan the team offsite",
+  "goal": "Settle the format, date and budget so bookings can start.",
+  "tone": "balanced",
+  "groups": [
+    { "id": "shape", "title": "Shape", "about": "What kind of offsite this is." },
+    { "id": "details", "title": "Details" }
+  ],
+  "questions": [
+    {
+      "id": "format", "group": "shape", "type": "single", "title": "What is the offsite for?",
+      "clarify": {
+        "plain": "This decides everything else: where you go, how long, and what it costs.",
+        "technical": "Sets the agenda ratio of working sessions to social time, which drives venue type and length."
+      },
+      "options": [
+        { "id": "plan", "label": "Planning the year", "hint": "Mostly working sessions", "recommended": true },
+        { "id": "bond", "label": "Getting to know each other", "hint": "Mostly shared activities" },
+        { "id": "train", "label": "Training", "hint": "Led by someone from outside" }
+      ]
+    },
+    {
+      "id": "trainer", "group": "shape", "type": "short", "title": "Who should lead the training?",
+      "clarify": { "plain": "A name or a kind of person is enough.", "technical": "Name a provider or the skill profile to source against." },
+      "showIf": { "q": "format", "is": "train" }
+    },
+    {
+      "id": "needs", "group": "shape", "type": "multi", "title": "What does the place need?", "max": 3,
+      "clarify": { "plain": "Pick what you could not do without.", "technical": "Hard requirements only. Each one narrows the venue list." },
+      "options": [
+        { "id": "rooms", "label": "Breakout rooms" },
+        { "id": "stay", "label": "Rooms to stay overnight" },
+        { "id": "outdoor", "label": "Outdoor space" },
+        { "id": "access", "label": "Step-free access" }
+      ]
+    },
+    {
+      "id": "people", "group": "details", "type": "number", "title": "How many people?", "unit": "people", "min": 2, "max": 200, "step": 1,
+      "clarify": { "plain": "A good guess is fine. You can change it later.", "technical": "Used for venue capacity and the per-head budget." }
+    },
+    {
+      "id": "budget", "group": "details", "type": "number", "title": "What is the total budget?", "unit": "MYR", "min": 0,
+      "clarify": { "plain": "Everything included: place, food and travel.", "technical": "All-in cap. Venue, catering, transport and a 10% contingency." },
+      "dependsOn": ["people", "format"]
+    },
+    {
+      "id": "day", "group": "details", "type": "date", "title": "Which day should it start?",
+      "clarify": { "plain": "The first day, even if people arrive the night before.", "technical": "Start date. Lead time for venues is usually four to six weeks." }
+    },
+    {
+      "id": "start", "group": "details", "type": "time", "title": "What time does the first session begin?", "optional": true,
+      "clarify": { "plain": "Leave time for people to travel in.", "technical": "Local time of the first scheduled session." }
+    },
+    {
+      "id": "deadline", "group": "details", "type": "datetime", "title": "When must the booking be confirmed?", "optional": true,
+      "clarify": { "plain": "The last moment you can still say yes or no.", "technical": "Decision deadline, before the venue's hold expires." }
+    },
+    {
+      "id": "avoid", "group": "details", "type": "long", "title": "What went wrong last time?", "optional": true,
+      "clarify": { "plain": "Anything you do not want to repeat.", "technical": "Known failure modes, to use as constraints on the plan." }
+    }
+  ]
+}

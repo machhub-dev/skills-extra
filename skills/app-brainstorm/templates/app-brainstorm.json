@@ -1,0 +1,80 @@
+{
+  "v": 1,
+  "id": "maintenance-requests",
+  "title": "Maintenance requests app",
+  "goal": "Decide what the first version does and looks like, built on MACHHUB.",
+  "kind": "app",
+  "tone": "plain",
+  "groups": [
+    { "id": "purpose", "title": "Purpose" },
+    { "id": "data", "title": "Data" },
+    { "id": "screens", "title": "Screens", "about": "Same content in each mockup, arranged in a different way." },
+    { "id": "delivery", "title": "Delivery" }
+  ],
+  "questions": [
+    {
+      "id": "outcome", "group": "purpose", "type": "single", "title": "What should get better first?",
+      "clarify": { "plain": "The first version does this one job well.", "technical": "Sets the primary workflow and the metric the first release is judged on." },
+      "options": [
+        { "id": "report", "label": "Reporting a fault is quick", "hint": "Operators on the floor" },
+        { "id": "plan", "label": "Work is planned and shared out", "hint": "The maintenance planner" },
+        { "id": "see", "label": "Everyone sees what is down", "hint": "Shift leads and managers" }
+      ]
+    },
+    {
+      "id": "device", "group": "purpose", "type": "single", "title": "Where will people mostly use it?",
+      "clarify": { "plain": "This decides the size of buttons and how much fits on a screen.", "technical": "Primary viewport and input method. The other sizes still work." },
+      "options": [
+        { "id": "phone", "label": "Phone" },
+        { "id": "tablet", "label": "Shared tablet or panel on the line" },
+        { "id": "desk", "label": "Desktop" }
+      ]
+    },
+    {
+      "id": "source", "group": "data", "type": "multi", "title": "How does a request start?",
+      "clarify": { "plain": "By a person, by the machine, or both.", "technical": "A form writes to a collection; a tag change can trigger a MACHHUB process that creates the request." },
+      "options": [
+        { "id": "form", "label": "Someone fills in a form", "recommended": true },
+        { "id": "tag", "label": "A machine signal raises it", "hint": { "plain": "The machine reports its own fault", "technical": "UNS tag change starts a process" } },
+        { "id": "schedule", "label": "On a schedule", "hint": { "plain": "Every week, every month", "technical": "Cron-triggered process" } }
+      ]
+    },
+    {
+      "id": "signal", "group": "data", "type": "short", "title": "Which machine signal should raise a request?",
+      "clarify": { "plain": "The name on the machine's screen is fine.", "technical": "Exact UNS topic if you have it, plus the value that means a fault." },
+      "showIf": { "q": "source", "has": "tag" }
+    },
+    {
+      "id": "roles", "group": "data", "type": "multi", "title": "Who may close a request?",
+      "clarify": { "plain": "Everyone else can still see it.", "technical": "Becomes a close action on a feature in MACHHUB permissions, granted per group." },
+      "options": [
+        { "id": "tech", "label": "The technician who did the work" },
+        { "id": "lead", "label": "The shift lead" },
+        { "id": "planner", "label": "The maintenance planner" }
+      ]
+    },
+    {
+      "id": "home", "group": "screens", "type": "mockup", "title": "Which home screen fits best?", "device": "desktop", "cssFile": "mockups/machhub.css",
+      "clarify": { "plain": "Pick the one you would want open all day. You can borrow parts of the others.", "technical": "Chooses the information architecture: status-first, queue-first or time-first." },
+      "dependsOn": ["outcome", "device"],
+      "options": [
+        { "id": "board", "label": "Plant at a glance", "hint": "Machines first. What is down stands out.", "file": "mockups/plant-board.html", "pros": ["Seen from across the room"], "cons": ["Shows little about each job"] },
+        { "id": "queue", "label": "Work queue", "hint": "Jobs first. Pick one, see everything about it.", "file": "mockups/work-queue.html", "pros": ["Fast for whoever hands out work"], "cons": ["Needs a wide screen"] },
+        { "id": "shift", "label": "Shift timeline", "hint": "Time first. Who does what, and when.", "file": "mockups/shift-timeline.html", "pros": ["Overlaps are easy to spot"], "cons": ["Only as good as the estimates"] }
+      ]
+    },
+    {
+      "id": "surface", "group": "delivery", "type": "single", "title": "Does it need its own app?",
+      "clarify": { "plain": "A ready-made dashboard is quicker. An app can do more.", "technical": "Built-in dashboard for live values and charts; hosted SDK app for forms, workflow and custom UI." },
+      "other": false,
+      "options": [
+        { "id": "app", "label": "A MACHHUB app", "hint": "Forms, steps and custom screens", "recommended": true },
+        { "id": "dash", "label": "A MACHHUB dashboard", "hint": "Live values, charts and tables only" }
+      ]
+    },
+    {
+      "id": "pilot", "group": "delivery", "type": "date", "title": "When should the first line start using it?",
+      "clarify": { "plain": "One line first, then the rest.", "technical": "Pilot start. It caps the scope of the first release." }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "v": 1,
+  "id": "fewer-stockouts",
+  "title": "Stop running out of spare parts",
+  "goal": "Pick one or two ideas worth trying this month.",
+  "kind": "brainstorm",
+  "tone": "plain",
+  "groups": [
+    { "id": "frame", "title": "Frame", "about": "Agree on the problem before looking for answers." },
+    { "id": "sort", "title": "Sort", "about": "Quick gut calls. Add your own ideas too." },
+    { "id": "choose", "title": "Choose" }
+  ],
+  "questions": [
+    {
+      "id": "problem", "group": "frame", "type": "single", "title": "Which problem hurts most?",
+      "clarify": { "plain": "We solve this one first. The others wait.", "technical": "Sets the target metric: stockout rate, search time or emergency spend." },
+      "options": [
+        { "id": "empty", "label": "The shelf is empty when we need a part" },
+        { "id": "find", "label": "The part is there but nobody finds it" },
+        { "id": "rush", "label": "We pay too much for rush orders" }
+      ]
+    },
+    {
+      "id": "success", "group": "frame", "type": "short", "title": "How will you know it worked?",
+      "clarify": { "plain": "One thing you could count or see.", "technical": "One measurable outcome with a baseline and a date." },
+      "placeholder": "For example: no line stops for a missing part in March"
+    },
+    {
+      "id": "ideas", "group": "sort", "type": "ideas", "title": "Which ideas are worth a closer look?",
+      "clarify": { "plain": "Keep, maybe or drop. Nothing is final here.", "technical": "First-pass triage. Judge potential, not feasibility." },
+      "dependsOn": ["problem"],
+      "options": [
+        { "id": "minmax", "label": "Set a minimum for the 20 parts that stop a line", "hint": "Small start, fast result" },
+        { "id": "scan", "label": "Scan a code when you take a part", "hint": "The count is always right" },
+        { "id": "kit", "label": "Pack parts into kits per planned job", "hint": "Moves the check to before the job" },
+        { "id": "vendor", "label": "Let the supplier fill the shelf", "hint": "Less work, less control" },
+        { "id": "share", "label": "Share stock with the plant next door", "hint": "Cheap cover for rare parts" },
+        { "id": "none", "label": "Hold no spares for anything delivered in a day", "hint": "The opposite approach" }
+      ]
+    },
+    {
+      "id": "limit", "group": "choose", "type": "multi", "title": "What must the winner respect?",
+      "clarify": { "plain": "Rules we cannot break, so we drop ideas that do.", "technical": "Hard constraints for the shortlist." },
+      "options": [
+        { "id": "nobudget", "label": "No new budget this quarter" },
+        { "id": "nohire", "label": "No extra work for technicians" },
+        { "id": "erp", "label": "The ERP stays the official stock record" }
+      ]
+    }
+  ]
+}

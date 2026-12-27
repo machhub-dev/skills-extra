@@ -1,7 +1,7 @@
 {
   "name": "machhub-extra",
   "version": "0.1.0",
-  "description": "Optional MACHHUB skills beyond the core set. SCADA: HMI screens, P&ID process graphics, animation and SVG symbols on the MACHHUB runtime, with templates and tests.",
+  "description": "Optional MACHHUB skills beyond the core set. SCADA: HMI screens, P&ID process graphics, animation and SVG symbols on the MACHHUB runtime, with templates and tests. Interactive Q&A: forms, a live decision map, brainstorming and app planning with UI mockups.",
   "author": {
     "name": "Intellogic Technology Sdn Bhd",
     "url": "https://github.com/machhub-dev"
@@ -9,12 +9,12 @@
   "homepage": "https://github.com/machhub-dev/skills-extra",
   "repository": "https://github.com/machhub-dev/skills-extra",
   "license": "MPL-2.0",
-  "keywords": ["machhub", "scada", "hmi", "p&id", "isa-101", "svg", "animation", "uns", "mqtt", "sveltekit"],
+  "keywords": ["machhub", "scada", "hmi", "p&id", "isa-101", "svg", "animation", "uns", "mqtt", "sveltekit", "questionnaire", "brainstorming", "decision-map", "mockups"],
   "skills": "./skills/",
   "interface": {
     "displayName": "MACHHUB Extra",
     "shortDescription": "SCADA screens, P&ID graphics and symbols on MACHHUB",
-    "longDescription": "Optional MACHHUB skills. Build SCADA on the MACHHUB runtime: ISA-101 HMI screens with alarms, data quality and safe operator control; P&ID process graphics with pipes that snap to symbol ports; state-driven animation; and SVG symbols fetched from open-source sets or drawn to a symbol contract.",
+    "longDescription": "Optional MACHHUB skills. Build SCADA on the MACHHUB runtime: ISA-101 HMI screens with alarms, data quality and safe operator control; P&ID process graphics with pipes that snap to symbol ports; state-driven animation; and SVG symbols fetched from open-source sets or drawn to a symbol contract. Ask questions on an interactive page with a live decision map, brainstorm in clear steps, and plan apps by comparing UI mockups.",
     "developerName": "Intellogic Technology Sdn Bhd",
     "category": "Developer Tools",
     "capabilities": ["Read", "Write"],
@@ -23,7 +23,7 @@
     "defaultPrompt": [
       "Build an HMI screen for pump P-101 on MACHHUB",
       "Draw a P&ID screen of Unit 1 with live flow",
-      "Add a heat exchanger symbol to my screen"
+      "Brainstorm a maintenance app with me and show UI mockups"
     ],
     "brandColor": "#0B0F14",
     "composerIcon": "./assets/machhub-icon.svg",

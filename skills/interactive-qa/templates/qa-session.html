@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q&amp;A session</title>
+<meta name="claude:search" content="An interactive question and answer session. Answer a short form, change your mind, add notes, compare mockups, and watch a live decision map and summary build up beside it.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;family=Lato:wght@900&amp;display=swap">
+<style>
+/* MACHHUB Design System 2.1, web layer: semantic colours, Geist, radii 16/14/10/2, hairlines instead of shadows. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#020203);--soft:light-dark(#f4f4f5,#111113);--field:light-dark(#fff,#111113);--ink:light-dark(#09090b,#f5f5f5);--dim:light-dark(#52525b,#a1a1aa);--line:light-dark(#e4e4e7,#27272a);--go:#155dfc;--go-hover:#1356e8;--go-press:#1250d9;--on-go:#fff;--acc:light-dark(#155dfc,#2b7fff);--pick:light-dark(#edf3ff,#111113);--alt:#00bba7;--fault:#e5484d;--sans:Geist,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding:120px 0 100px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-wrap:anywhere}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+h1{font-size:36px;font-weight:600;line-height:1.15;letter-spacing:-.03em;text-wrap:balance}
+.brand{display:flex;gap:8px;align-items:center;font:900 16px/1 Lato,var(--sans);letter-spacing:-.025em;margin-bottom:22px}
+h2{font-size:24px;font-weight:600;line-height:1.2;letter-spacing:-.025em}h3{font-size:20px;font-weight:600;line-height:1.3;letter-spacing:-.015em}b{font-weight:600}
+.eye{font:500 12px/1.2 var(--mono);color:var(--dim);margin:0 0 10px}.group>.eye{margin-top:0}.rule{width:56px;height:3px;border-radius:2px;background:var(--acc);margin-bottom:14px}.group h2{font-size:28px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 18px;font-size:15px;font-weight:500;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+button:hover{border-color:var(--ink)}
+button.go{background:var(--go);border-color:var(--go);color:var(--on-go)}button.go:hover{background:var(--go-hover);border-color:var(--go-hover)}button.go:active{background:var(--go-press)}
+button.link{border:0;background:none;padding:0 10px 0 0;color:var(--acc)}
+button.link:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input:not([type=radio],[type=checkbox]),textarea{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+textarea{min-height:96px;resize:vertical;display:block}
+input[type=radio],input[type=checkbox]{width:20px;height:20px;margin:2px 0 0;accent-color:var(--go);flex:none}
+.dim{color:var(--dim)}.small{font-size:14px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:0 14px}.seg button+button{border-left:1px solid var(--line)}.seg button[aria-pressed=true]{background:var(--pick);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.seg button:focus-visible{outline-offset:-3px}
+header{padding:28px 24px 14px;max-width:1280px;margin:auto;display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:end}
+header>div:first-child{flex:1 1 380px}header p{margin-top:8px;max-width:64ch}
+.bar{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar>div{max-width:1280px;margin:auto;padding:6px 24px;display:flex;gap:12px;align-items:center}
+.steps{display:flex;overflow-x:auto;flex:1}
+.steps button{border:0;white-space:nowrap;background:none;flex:none;padding:0 16px 0 0;color:var(--dim);font-size:15px}
+.steps button.done{color:var(--ink)}
+.steps button::before{content:"";display:inline-block;width:11px;height:11px;border:2px solid currentColor;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.steps button.done::before{background:var(--acc);border-color:var(--acc)}
+.tabs{display:none}
+main{max-width:1280px;margin:auto;padding:0 24px 120px;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,420px);gap:48px}
+#side{padding-top:26px}#stick{position:sticky;top:76px;max-height:calc(100vh - 160px);overflow:auto;padding:4px}
+#sum{margin-top:36px}
+.group{padding-top:48px}.group>.dim{margin-top:6px}
+.q{padding:22px 0 14px;border-bottom:1px solid var(--line)}
+.q .why{margin-top:5px;max-width:66ch;color:var(--dim)}
+.q .field{margin-top:14px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.opt:hover{border-color:var(--ink)}.opt:has(input:checked){background:var(--pick);border-color:var(--acc)}
+.opt>div{flex:1}.tag{font:500 12px/1 var(--mono);color:var(--acc);background:var(--pick);border:1px solid var(--line);border-radius:10px;padding:4px 8px;margin-left:8px;white-space:nowrap;display:inline-block}
+.pc{font-size:14px;margin-top:4px}
+.other{margin-top:8px}
+.unit{display:flex;gap:10px;align-items:center;max-width:320px}.unit span,button{flex:none}.unit span{white-space:nowrap}.date{max-width:320px}
+.err{font-size:14px;margin-top:8px;font-weight:500}.err::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--fault);margin-right:8px}
+.acts{margin-top:8px}
+.flag{background:var(--soft);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 12px;margin-top:12px}
+.flag input{margin-top:6px}
+.talk{margin-top:10px;display:grid;gap:8px}.talk .say{border-radius:10px;background:var(--soft);padding:9px 12px;font-size:15px;white-space:pre-line}
+.talk .say b{display:block;font-size:13px;color:var(--dim)}
+.compose{margin-top:10px;display:grid;gap:8px}
+.idea{padding:12px 13px;border:1px solid var(--line);border-radius:10px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.idea>div:first-child{flex:1 1 240px}.idea[data-v=keep]{background:var(--pick);border-color:var(--acc)}.idea[data-v=drop]>div:first-child{opacity:.6;text-decoration:line-through}
+.mocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:12px}
+.mock{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.mock.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.shot{position:relative;overflow:hidden;background:#fff;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;width:100%;display:block}
+.shot iframe,#zoom iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff}.shot iframe{pointer-events:none}
+.mock .txt{padding:12px;display:grid;gap:6px;align-content:start;flex:1}
+.mock .row{padding:0 12px 12px}
+#map{position:relative;margin-top:14px}#map svg{position:absolute;inset:0;pointer-events:none;overflow:visible}
+#map li{position:relative}
+#map button{display:block;width:100%;min-height:26px;border:0;background:none;text-align:left;padding:3px 0;border-radius:4px}
+#map li.q0 button{padding-top:9px}#map .t{font-size:14px;color:var(--dim);display:block;line-height:1.35}#map .a{font-weight:600;display:block;line-height:1.35}
+#map li.o button{font-size:14px;color:var(--dim);line-height:1.35}#map li.o.on button{color:var(--ink);font-weight:600;font-size:16px}
+#map li.was button{text-decoration:line-through}#map li.alt button{color:var(--ink);font-size:14px}#map .w{color:var(--ink);font:500 12px/1.3 var(--mono);display:inline-block;text-decoration:none}
+#sum dl{margin:12px 0 0;display:grid;gap:10px}#sum dt{font-size:14px;color:var(--dim);line-height:1.35}#sum dd{margin:0;font-weight:600}
+#sum dd .dim,#sum li .dim{font-weight:400}#sum h3{margin-top:22px;font-size:16px}#sum li{margin-top:6px}
+.lead{font-size:18px;line-height:1.4;margin-top:10px;font-weight:600}
+footer{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:4;padding-bottom:env(safe-area-inset-bottom)}
+footer>div{max-width:1280px;margin:auto;padding:10px 24px;display:flex;gap:10px 12px;align-items:center;flex-wrap:wrap}
+footer #count{flex:1 1 180px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:24px;box-shadow:0 8px 32px #12121433;width:min(94vw,560px)}
+dialog::backdrop{background:#0009}
+#zoom{width:96vw;max-width:1400px;height:94dvh;max-height:none}#zoom[open]{display:flex;flex-direction:column;gap:12px}
+#stage{position:relative;flex:1;overflow:auto;border:1px solid var(--line);background:#fff}
+@media(max-width:979px){.tabs{display:inline-flex}.bar .steps{display:none}main{display:block}#side{padding-top:20px}#stick{position:static;max-height:none;padding:0}
+body:not([data-view=q]) #form,body:not([data-view=map]) #mapbox,body:not([data-view=sum]) #sum,body[data-view=q] #side{display:none}#sum{margin-top:0}}
+@media(max-width:767px){h1{font-size:28px}.group h2{font-size:24px}#side h2{font-size:20px}}
+@media(max-width:560px){header,.bar>div,main,footer>div{padding-left:16px;padding-right:16px}header{padding-top:18px}.tabs{flex:1}.tabs button{flex:1;padding:0 6px}footer>div{padding-block:8px}footer button{flex:1}footer #count{flex-basis:100%}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body data-view="q">
+<!-- The session. This block is the only part of the page to edit. Write every "less than" sign in it as \u003c. -->
+<script type="application/json" id="qa-data">
+{"session":{"v":1,"id":"empty","title":"Q&A session","questions":[]}}
+</script>
+<!-- end of session -->
+
+<header><div><p class="brand" style="margin-top:0"><svg width="24" height="24" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.05" aria-hidden="true"><path d="M5.89 18.7 6.06 7.33s-.25-4.47 3.37-1.18c2.62 3.28 13.14 12.22 13.14 12.22s1.52 2.02 3.63.08c2.1-1.94 12.89-12.55 12.89-12.55s2.1-2.78 3.37.42l.08 12.55-16.09 15.17s-1.94 2.44-4.13.08C20.13 31.76 5.89 18.7 5.89 18.7ZM5.89 18.7v22.25s-.42 4.13 3.54 1.43l10.36-10.62ZM42.54 18.87l-.17 21.74s0 4.63-3.54 1.6L28.56 32.18Z"/></svg>MACHHUB</p><h1 id="title"></h1><p id="goal" class="dim"></p></div>
+<div><p class="small dim" id="tone-l" style="margin:0 0 4px">Explain things to me</p><div class="seg" id="tone" role="group" aria-labelledby="tone-l"></div></div></header>
+<div class="bar"><div><nav class="steps" id="steps" aria-label="Steps"></nav><div class="seg tabs" id="tabs" role="group" aria-label="View"></div></div></div>
+<main><div id="form"></div>
+<aside id="side"><div id="stick"><section id="mapbox"><div class="row" style="justify-content:space-between"><h2>Decision map</h2><button class="link" id="paths" aria-pressed="true">Hide paths not taken</button></div><div id="map"></div></section>
+<section id="sum" aria-live="off"></section></div></aside></main>
+<footer><div><span id="count" role="status"></span><button id="note">Side note</button><button id="send" class="go">Send answers</button></div></footer>
+<dialog id="notes"></dialog><dialog id="zoom" aria-label="Mockup"></dialog><dialog id="copy"></dialog>
+
+<script id="qa-core">
+// Session logic with no DOM. scripts/qa.mjs runs this same block, so the page
+// and the command line always agree on what an answer means.
+var QA = (() => {
+  const TYPES = ["short", "long", "single", "multi", "number", "date", "time", "datetime", "ideas", "mockup"];
+  const TONES = ["plain", "balanced", "technical"];
+  const PICK = ["single", "multi", "mockup"];
+  const LIMIT = { title: 120, clarify: 220, hint: 110 };
+  const arr = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const key = (v) => (v && typeof v === "object" ? "other" : v);
+  const fresh = (session) => ({ v: 1, session: session.id, rev: 0, tone: session.tone || "balanced", answers: {}, notes: [], asks: [], sent: null });
+  const ans = (st, id) => st.answers[id] || {};
+  const byId = (s, id) => s.questions.find((q) => q.id === id);
+  const options = (q, a) => [...(q.options || []), ...((a && a.added) || [])];
+
+  function empty(v) {
+    if (v == null || v === "") return true;
+    if (Array.isArray(v)) return !v.length;
+    if (typeof v === "object") return "other" in v ? !String(v.other).trim() : !Object.values(v).some(Boolean);
+    return typeof v === "string" && !v.trim();
+  }
+
+  // What is wrong with a filled-in value, or "".
+  function problem(q, v) {
+    if (empty(v)) return "";
+    if (q.type === "number") {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return "Enter a number.";
+      if (q.min != null && n < q.min) return `Must be ${q.min} or more.`;
+      if (q.max != null && n > q.max) return `Must be ${q.max} or less.`;
+    }
+    if (["date", "time", "datetime"].includes(q.type)) {
+      if (q.min && v < q.min) return `Must be ${q.min.replace("T", " ")} or later.`;
+      if (q.max && v > q.max) return `Must be ${q.max.replace("T", " ")} or earlier.`;
+    }
+    if (q.type === "multi") {
+      if (q.min && v.length < q.min) return `Pick at least ${q.min}.`;
+      if (q.max && v.length > q.max) return `Pick at most ${q.max}.`;
+    }
+    return "";
+  }
+
+  function test(s, st, c, seen) {
+    if (!c) return true;
+    if (c.all) return c.all.every((x) => test(s, st, x, seen));
+    if (c.any) return c.any.some((x) => test(s, st, x, seen));
+    const q = byId(s, c.q), a = ans(st, c.q);
+    if (!q || a.parked || empty(a.value) || !visible(s, st, q, seen)) return false;
+    const ks = q.type === "ideas" ? Object.keys(a.value).filter((k) => a.value[k] === "keep") : arr(a.value).map(key);
+    if ("is" in c) return q.type === "ideas" ? ks.includes(c.is) : ks.length === 1 && ks[0] === c.is;
+    if ("in" in c) return ks.some((k) => c.in.includes(k));
+    if ("has" in c) return ks.includes(c.has);
+    if ("isNot" in c) return !ks.includes(c.isNot);
+    if ("gt" in c) return Number(a.value) > c.gt;
+    if ("lt" in c) return Number(a.value) < c.lt;
+    return true;
+  }
+  function visible(s, st, q, seen = []) {
+    return !seen.includes(q.id) && test(s, st, q.showIf, [...seen, q.id]);
+  }
+  const conds = (c) => (!c ? [] : c.all || c.any ? (c.all || c.any).flatMap(conds) : [c]);
+  const deps = (q) => [...new Set([...conds(q.showIf).map((c) => c.q), ...(q.dependsOn || [])])];
+
+  function status(s, st, q) {
+    const a = ans(st, q.id);
+    if (!visible(s, st, q)) return "off";
+    if (a.parked) return "parked";
+    if (empty(a.value) || problem(q, a.value)) return "open";
+    return a.recheck ? "recheck" : "done";
+  }
+
+  function label(q, v, a) {
+    if (empty(v)) return "";
+    const name = (k) => (options(q, a).find((o) => o.id === k) || { label: `${k} (removed)` }).label;
+    if (PICK.includes(q.type)) return arr(v).map((x) => (typeof x === "object" ? x.other : name(x))).join(", ");
+    if (q.type === "ideas") return ["keep", "maybe", "drop"].map((k) => [k, Object.keys(v).filter((i) => v[i] === k).map(name)]).filter((x) => x[1].length).map(([k, n]) => `${{ keep: "Keep", maybe: "Maybe", drop: "Drop" }[k]}: ${n.join(", ")}`).join("; ");
+    if (q.type === "datetime") return String(v).replace("T", " ");
+    return q.unit ? `${v} ${q.unit}` : String(v);
+  }
+
+  // The text for a tone, or the nearest one written.
+  function say(c, tone) {
+    if (!c || typeof c === "string") return c || "";
+    const near = { plain: ["plain", "balanced", "technical"], balanced: ["balanced", "plain", "technical"], technical: ["technical", "balanced", "plain"] }[tone] || TONES;
+    return c[near.find((t) => c[t])] || "";
+  }
+
+  // Rows of the decision map, top to bottom: questions, their options, and the
+  // questions an option opened, one lane further in.
+  function tree(s, st) {
+    const rows = [], shown = s.questions.filter((q) => status(s, st, q) !== "off"), ids = shown.map((q) => q.id);
+    const parent = (q) => { const c = conds(q.showIf)[0]; return c && ids.includes(c.q) ? c : null; };
+    const walk = (q, lane) => {
+      const a = ans(st, q.id), state = status(s, st, q), kids = shown.filter((k) => (parent(k) || {}).q === q.id);
+      const sort = q.type === "ideas" && !a.parked ? a.value || {} : null, pick = PICK.includes(q.type) || q.type === "ideas", chosen = a.parked ? [] : sort ? Object.keys(sort).filter((k) => sort[k] === "keep") : arr(a.value).map(key);
+      const past = sort ? [] : (a.history || []).flatMap((x) => arr(x.value).map(key));
+      rows.push({ kind: "q", id: q.id, lane, state, title: q.title, answer: pick || a.parked ? "" : label(q, a.value, a), was: pick ? "" : (a.history || []).map((x) => label(q, x.value, a)).slice(-1)[0] });
+      let left = kids;
+      const drop = (list) => { for (const k of list) walk(k, lane + 2); left = left.filter((k) => !list.includes(k)); };
+      if (pick) {
+        for (const o of [...options(q, a), ...arr(a.value).filter((v) => v && v.other).map((v) => ({ id: "other", label: v.other }))]) {
+          const on = chosen.includes(o.id);
+          rows.push({ kind: "o", id: q.id, lane: lane + 1, on, was: !on && (past.includes(o.id) || (sort || {})[o.id] === "drop"), maybe: (sort || {})[o.id] === "maybe", title: o.label });
+          if (on) drop(left.filter((k) => { const c = parent(k); return [c.is, c.has, ...arr(c.in)].includes(o.id); }));
+        }
+      }
+      for (const n of st.notes.filter((n) => n.kind === "idea" && n.q === q.id)) rows.push({ kind: "alt", id: q.id, lane: lane + 1, title: n.text });
+      drop(left);
+    };
+    shown.filter((q) => !parent(q)).forEach((q) => walk(q, 0));
+    for (const n of st.notes.filter((n) => n.kind === "idea" && !n.q)) rows.push({ kind: "alt", lane: 1, title: n.text });
+    return rows;
+  }
+
+  function outline(s, st) {
+    const out = { done: [], recheck: [], open: [], parked: [], off: [], changed: [] };
+    for (const q of s.questions) {
+      const a = ans(st, q.id), state = status(s, st, q), item = { q, a, answer: label(q, a.value, a) };
+      if (state !== "off" || !empty(a.value)) out[state].push(item);
+      if (state !== "off") (a.history || []).forEach((h, i, all) => out.changed.push({ q, from: label(q, h.value, a), to: all[i + 1] ? label(q, all[i + 1].value, a) : item.answer, why: h.why }));
+    }
+    return out;
+  }
+
+  function markdown(s, st) {
+    const o = outline(s, st), L = [`# ${s.title}`, ""], one = (t) => String(t).replace(/\s*\n\s*/g, " / ");
+    const block = (name, items) => items.length && L.push(`## ${name}`, "", ...items, "");
+    if (s.goal) L.push(s.goal, "");
+    if (s.summary && s.summary.text) L.push(`**${one(s.summary.text)}**`, "");
+    const line = ({ q, a, answer }) => `- **${q.title}** (\`${q.id}\`): ${one(answer)}${a.mix ? `. Take from the others: ${one(a.mix)}` : ""}${Object.entries(a.remarks || {}).filter((x) => x[1]).map(([k, v]) => `. On ${label(q, k, a)}: ${one(v)}`).join("")}`;
+    block("Decided", o.done.map(line));
+    block("Check again", o.recheck.map((x) => `${line(x)}. An earlier answer changed: ${(byId(s, x.a.recheck) || {}).title || x.a.recheck}`));
+    block("Changed", o.changed.map((c) => `- **${c.q.title}**: ${one(c.from)} → ${one(c.to || "cleared")}${c.why ? `. Why: ${one(c.why)}` : ""}`));
+    block("Not sure yet", o.parked.map(({ q, answer }) => `- **${q.title}** (\`${q.id}\`)${answer ? `, leaning to ${one(answer)}` : ""}`));
+    block("Still open", o.open.map(({ q, a }) => `- **${q.title}** (\`${q.id}\`)${q.optional ? ", optional" : ""}${problem(q, a.value) ? `. Entered ${a.value}: ${problem(q, a.value)}` : ""}`));
+    const about = (n) => (n.q && byId(s, n.q) ? ` (on: ${byId(s, n.q).title})` : "");
+    block("Other ideas", st.notes.filter((n) => n.kind === "idea").map((n) => `- ${one(n.text)}${about(n)}`));
+    block("Side notes", st.notes.filter((n) => n.kind !== "idea").map((n) => `- ${one(n.text)}${about(n)}`));
+    block("No longer needed", o.off.map(({ q, answer }) => `- ${q.title}: ${one(answer)}`));
+    block("Waiting for an explanation", waiting(s, st).map((k) => `- \`${k.id}\` on \`${k.q}\`: ${one(k.text)}`));
+    if (st.tz && s.questions.some((q) => ["time", "datetime"].includes(q.type))) L.push(`Times are in ${st.tz}.`, "");
+    L.push(`Explanations: ${st.tone}.`);
+    return L.join("\n") + "\n";
+  }
+  const reply = (s, k) => k.reply || (s.replies || []).find((r) => r.to === k.id);
+  const waiting = (s, st) => st.asks.filter((k) => !reply(s, k));
+
+  function check(s) {
+    const E = [], W = [], ids = new Set();
+    if (!s || typeof s !== "object" || !Array.isArray(s.questions)) return { errors: ["The session needs a questions array."], warnings: [] };
+    if (!/^[\w-]{1,60}$/.test(s.id || "")) E.push("id: use letters, digits, - and _.");
+    if (!s.title) E.push("title is missing.");
+    if (s.tone && !TONES.includes(s.tone)) E.push(`tone: use ${TONES.join(", ")}.`);
+    const groups = (s.groups || []).map((g) => g.id);
+    const words = (at, c, need) => {
+      if (!c) return need && W.push(`${at}: no clarify. Say what it changes, in one or two sentences.`);
+      if (typeof c === "string") return W.push(`${at}: clarify is one text; write plain and technical so the reader can tune it.`);
+      for (const t of ["plain", "technical"]) if (!c[t]) W.push(`${at}: clarify has no ${t} text.`);
+      for (const t of TONES) if ((c[t] || "").length > LIMIT.clarify) E.push(`${at}: clarify.${t} is ${c[t].length} characters; keep it to ${LIMIT.clarify}.`);
+    };
+    for (const q of s.questions) {
+      const at = `question ${q.id || "?"}`;
+      if (!/^[\w-]{1,60}$/.test(q.id || "")) E.push(`${at}: id must be letters, digits, - and _.`);
+      if (ids.has(q.id)) E.push(`${at}: id is used twice.`);
+      ids.add(q.id);
+      if (!TYPES.includes(q.type)) E.push(`${at}: type "${q.type}" is not one of ${TYPES.join(", ")}.`);
+      if (!q.title) E.push(`${at}: title is missing.`);
+      else if (q.title.length > LIMIT.title) E.push(`${at}: title is over ${LIMIT.title} characters.`);
+      if (q.group && !groups.includes(q.group)) E.push(`${at}: group "${q.group}" is not in groups.`);
+      words(at, q.clarify, true);
+      const opts = q.options || [], oid = new Set();
+      if ([...PICK, "ideas"].includes(q.type)) {
+        if (opts.length < (q.type === "ideas" ? 1 : 2)) E.push(`${at}: needs more options.`);
+        for (const o of opts) {
+          if (!o.id || !o.label) E.push(`${at}: every option needs an id and a label.`);
+          if (o.id === "other") E.push(`${at}: "other" is reserved; the page adds it.`);
+          if (oid.has(o.id)) E.push(`${at}: option "${o.id}" is used twice.`);
+          oid.add(o.id);
+          const h = say(o.hint, "technical");
+          if (h.length > LIMIT.hint) W.push(`${at}: the hint of "${o.id}" is over ${LIMIT.hint} characters.`);
+          if (q.type === "mockup" && !o.html) E.push(`${at}: mockup "${o.id}" has no html (or file).`);
+        }
+        if (q.type === "mockup" && opts.length < 3 && s.kind !== "app") W.push(`${at}: show at least three mockups that differ in layout.`);
+        if (PICK.includes(q.type) && opts.filter((o) => o.recommended).length > 1) W.push(`${at}: recommend one option at most.`);
+      }
+    }
+    for (const q of s.questions) {
+      for (const c of conds(q.showIf)) {
+        const t = byId(s, c.q);
+        if (!t) { E.push(`question ${q.id}: showIf names "${c.q}", which does not exist.`); continue; }
+        if (t.options) for (const v of [c.is, c.has, c.isNot, ...arr(c.in)]) if (v != null && v !== "other" && !t.options.some((o) => o.id === v)) E.push(`question ${q.id}: showIf expects "${v}", not an option of ${c.q}.`);
+      }
+      for (const d of q.dependsOn || []) if (!byId(s, d)) E.push(`question ${q.id}: dependsOn names "${d}", which does not exist.`);
+      const loop = (id, path) => path.includes(id) || conds((byId(s, id) || {}).showIf).some((c) => loop(c.q, [...path, id]));
+      if (q.showIf && loop(q.id, [])) E.push(`question ${q.id}: showIf goes round in a circle.`);
+    }
+    for (const r of s.replies || []) words(`reply to ${r.to}`, r, true);
+    const shots = s.questions.filter((q) => q.type === "mockup");
+    if (s.kind === "app" && !shots.length) W.push("This is an app session with no mockups yet. Add a mockup question with three or more before anyone decides on the UI.");
+    if (s.kind === "app") for (const q of shots) if ((q.options || []).length < 3) E.push(`question ${q.id}: an app session compares at least three mockups.`);
+    if (s.questions.filter((q) => !q.showIf).length > 12) W.push("More than 12 questions show at once. Ask fewer, or open them with showIf.");
+    return { errors: E, warnings: W };
+  }
+  return { TYPES, TONES, PICK, arr, same, key, fresh, ans, byId, options, empty, problem, visible, deps, status, label, say, tree, outline, markdown, reply, waiting, check };
+})();
+</script>
+<script>
+{
+const $ = (id) => document.getElementById(id), uid = () => Math.random().toString(36).slice(2, 9), now = () => new Date().toISOString();
+// Element builder. Text always goes in as text, never as markup.
+const h = (tag, p = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(p)) if (v == null || v === false) continue; else if (k in e && k !== "list" && k !== "style" && k !== "form") e[k] = v; else e.setAttribute(k, v === true ? "" : v);
+  e.append(...kids.flat().filter((x) => x != null && x !== false && x !== ""));
+  return e;
+};
+let S, st, boot, link = "copy", active = null, paths = true, sample = null, timer = 0, bridge = null, trouble = "";
+const cards = {}, seen = {};
+
+// ---- start -----------------------------------------------------------------
+try { boot = JSON.parse($("qa-data").textContent); } catch (e) { boot = { session: { id: "broken", title: "The session block is not valid JSON", goal: e.message, questions: [] } }; }
+S = boot.session;
+const keep = `qa:${S.id}`;
+let local = null; try { local = JSON.parse(localStorage.getItem(keep)); } catch { /* storage is blocked in some previews */ }
+st = [boot.answers, local].filter((x) => x && x.session === S.id && x.answers).sort((a, b) => b.rev - a.rev)[0] || QA.fresh(S);
+adopt(st);
+function adopt(x) { st = { ...QA.fresh(S), ...JSON.parse(JSON.stringify(x)) }; st.tz = Intl.DateTimeFormat().resolvedOptions().timeZone; for (const a of Object.values(st.answers)) if (!QA.empty(a.value)) a.settled = true; }
+
+function save() {
+  st.rev++; st.at = now();
+  try { localStorage.setItem(keep, JSON.stringify(st)); } catch { /* the bridge or Copy still carries it */ }
+  clearTimeout(timer); if (bridge) timer = setTimeout(push, 250);
+}
+async function push() {
+  clearTimeout(timer); if (!bridge) return false;
+  try { await bridge.save(JSON.parse(JSON.stringify(st))); trouble = ""; } catch { trouble = "Not saved to the chat yet. Your answers are kept here."; }
+  foot(); return !trouble;
+}
+
+// ---- answers ---------------------------------------------------------------
+const get = (id) => (st.answers[id] ||= {});
+function enter(id) { if (active && active !== id) { const a = QA.ans(st, active); if (!QA.empty(a.value)) a.settled = true; } active = id; }
+function set(q, value) {
+  enter(q.id);
+  const a = get(q.id), H = (a.history ||= []), last = H[H.length - 1];
+  if (QA.same(a.value, value)) return;
+  if (a.settled && !QA.empty(a.value) && !QA.problem(q, a.value)) {
+    H.push({ value: a.value, at: now() }); a.settled = false;
+    for (const d of S.questions) if (QA.deps(d).includes(q.id) && !QA.empty(QA.ans(st, d.id).value)) get(d.id).recheck = q.id;
+  } else if (last && !last.sent && QA.same(last.value, value)) {
+    H.pop(); a.settled = true;
+    for (const d of Object.values(st.answers)) if (d.recheck === q.id) delete d.recheck;
+  }
+  a.value = value; a.at = now(); delete a.parked; delete a.recheck;
+  save(); paint();
+}
+
+// ---- question cards --------------------------------------------------------
+function field(q, redraw) {
+  const a = () => QA.ans(st, q.id), name = `f-${q.id}`, by = `t-${q.id}`;
+  const text = (type, extra = {}) => { const e = h(type === "area" ? "textarea" : "input", { id: name, placeholder: q.placeholder || "", "aria-labelledby": by, ...(type === "area" ? {} : { type }), ...extra }); e.value = a().value ?? ""; e.oninput = () => set(q, e.value); return e; };
+  if (q.type === "short") return text("text", { maxLength: q.maxLength || 300 });
+  if (q.type === "long") return text("area");
+  if (q.type === "number") { const e = text("number", { min: q.min ?? "", max: q.max ?? "", step: q.step ?? "any", inputMode: "decimal" }); e.oninput = () => set(q, e.value === "" ? "" : Number(e.value)); return h("div", { className: "unit" }, e, q.unit && h("span", {}, q.unit)); }
+  if (q.type === "date" || q.type === "time" || q.type === "datetime") return h("div", { className: "date" }, text(q.type === "datetime" ? "datetime-local" : q.type, { min: q.min || "", max: q.max || "" }));
+  if (q.type === "ideas") return ideas(q, redraw);
+  if (q.type === "mockup") return mocks(q, redraw);
+  const multi = q.type === "multi", has = (k) => QA.arr(a().value).map(QA.key).includes(k);
+  const other = h("input", { type: "text", className: "other", placeholder: "Your own answer", "aria-label": `Your own answer to: ${q.title}`, hidden: !has("other") });
+  other.value = (QA.arr(a().value).find((v) => v && v.other != null) || {}).other || "";
+  const row = (id, title, tip, o = {}) => {
+    const i = h("input", { type: multi ? "checkbox" : "radio", name, value: id, checked: has(id) });
+    i.onchange = () => { const v = id === "other" ? { other: other.value } : id; set(q, multi ? [...QA.arr(a().value).filter((x) => QA.key(x) !== id), ...(i.checked ? [v] : [])] : v); other.hidden = !has("other"); if (id === "other" && i.checked) other.focus(); };
+    return h("label", { className: "opt" }, i, h("div", {}, h("span", {}, title), o.recommended && h("span", { className: "tag" }, "Suggested"), tip && h("div", { className: "small dim", "data-tip": id }, tip), QA.arr(o.pros).map((p) => h("div", { className: "pc" }, `+ ${p}`)), QA.arr(o.cons).map((p) => h("div", { className: "pc dim" }, `− ${p}`))));
+  };
+  other.oninput = () => set(q, multi ? [...QA.arr(a().value).filter((x) => QA.key(x) !== "other"), { other: other.value }] : { other: other.value });
+  const box = h("div", { className: "opts", role: multi ? "group" : "radiogroup", "aria-labelledby": by }, q.options.map((o) => row(o.id, o.label, QA.say(o.hint, tone(q)), o)), q.other !== false && row("other", "Something else"));
+  return h("div", {}, multi && h("p", { className: "small dim", style: "margin-bottom:8px" }, q.min || q.max ? `Pick ${q.min && q.max ? `${q.min} to ${q.max}` : q.min ? `at least ${q.min}` : `up to ${q.max}`}.` : "Pick any that fit."), box, other);
+}
+function ideas(q, redraw) {
+  const list = h("div", { className: "opts" });
+  const draw = () => { const a = QA.ans(st, q.id); list.replaceChildren(...QA.options(q, a).map((o) => { const v = (a.value || {})[o.id];
+    return h("div", { className: "idea", "data-v": v || "" }, h("div", {}, h("b", {}, o.label), o.mine && h("span", { className: "tag" }, "Yours"), QA.say(o.hint, tone(q)) && h("div", { className: "small dim" }, QA.say(o.hint, tone(q)))),
+      h("div", { className: "seg", role: "group", "aria-label": o.label }, [["keep", "Keep"], ["maybe", "Maybe"], ["drop", "Drop"]].map(([k, t]) => h("button", { type: "button", "data-k": `${o.id}:${k}`, "aria-pressed": String(v === k), onclick: () => { const n = { ...(QA.ans(st, q.id).value || {}) }; if (n[o.id] === k) delete n[o.id]; else n[o.id] = k; set(q, n); draw(); list.querySelector(`[data-k="${o.id}:${k}"]`).focus(); } }, t)))); })); };
+  const mine = h("input", { type: "text", placeholder: "Add your own idea", "aria-label": `Add your own idea to: ${q.title}` });
+  const add = () => { const t = mine.value.trim(); if (!t) return; const id = `mine-${uid()}`; (get(q.id).added ||= []).push({ id, label: t, mine: true }); set(q, { ...(QA.ans(st, q.id).value || {}), [id]: "keep" }); mine.value = ""; draw(); };
+  mine.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } };
+  draw();
+  return h("div", {}, list, h("div", { className: "row", style: "margin-top:8px;flex-wrap:nowrap" }, mine, h("button", { type: "button", onclick: add }, "Add")));
+}
+
+// ---- mockups ---------------------------------------------------------------
+const SIZES = { desktop: [1280, 800], tablet: [820, 1100], phone: [390, 780] };
+// No scripts and no network inside a mockup: it is a picture made of HTML.
+const FONTS = document.querySelector("link[rel=stylesheet]")?.href || "";
+const frame = (o, [w, t], css = "") => { const f = h("iframe", { title: o.label, tabIndex: -1 }); f.setAttribute("sandbox", ""); f.style.width = `${w}px`; f.style.height = `${t}px`;
+  f.srcdoc = `<!DOCTYPE html><html data-theme="${document.documentElement.dataset.theme === "dark" ? "dark" : document.documentElement.dataset.theme === "light" ? "light" : ""}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; img-src data:; font-src data: https://fonts.gstatic.com"><link rel="stylesheet" href="${FONTS}"><style>body{margin:0;font-family:Geist,system-ui,sans-serif}</style><style>${css}</style>${o.html}`; return f; };
+const fit = (box, f, w, t, max = 1) => { const go = () => { const s = Math.min(max, box.clientWidth / w); if (!s) return; f.style.transform = `scale(${s})`; if (box.className === "shot") box.style.height = `${t * s}px`; }; new ResizeObserver(go).observe(box); go(); };
+function mocks(q, redraw) {
+  const a = () => QA.ans(st, q.id), size = seen[q.id] ||= { d: q.device || "desktop" }, [w, t] = SIZES[size.d];
+  const mix = h("textarea", { placeholder: "For example: the sidebar from A, the colours from C", id: `mix-${q.id}` }); mix.value = a().mix || ""; mix.oninput = () => { get(q.id).mix = mix.value; save(); paint(); };
+  const pick = (o) => { set(q, o.id); redraw(); };
+  return h("div", {}, h("div", { className: "seg", role: "group", "aria-label": "Screen size" }, Object.keys(SIZES).map((d) => h("button", { type: "button", "aria-pressed": String(d === size.d), onclick: () => { size.d = d; redraw(); } }, d[0].toUpperCase() + d.slice(1)))),
+    h("div", { className: "mocks" }, q.options.map((o, i) => { const on = a().value === o.id, f = frame(o, [w, t], q.css), shot = h("button", { type: "button", className: "shot", "aria-label": `Enlarge ${o.label}`, onclick: () => zoom(q, i, redraw) }, f); fit(shot, f, w, t);
+      const say = h("input", { type: "text", placeholder: "What works, what doesn't", "aria-label": `Comment on ${o.label}` }); say.value = (a().remarks || {})[o.id] || ""; say.oninput = () => { (get(q.id).remarks ||= {})[o.id] = say.value; save(); };
+      return h("div", { className: `mock${on ? " on" : ""}` }, shot, h("div", { className: "txt" }, h("div", {}, h("b", {}, o.label), o.recommended && h("span", { className: "tag" }, "Suggested")), h("div", { className: "small dim" }, QA.say(o.hint, tone(q))), QA.arr(o.pros).map((p) => h("div", { className: "pc" }, `+ ${p}`)), QA.arr(o.cons).map((p) => h("div", { className: "pc dim" }, `− ${p}`)), say), h("div", { className: "row" }, h("button", { type: "button", className: on ? "go" : "", "aria-pressed": String(on), onclick: () => pick(o) }, on ? "Chosen" : "Choose this"))); })),
+    h("label", { htmlFor: mix.id, className: "small dim", style: "display:block;margin:14px 0 4px" }, "Take anything from the others?"), mix);
+}
+function zoom(q, i, redraw) {
+  const d = $("zoom"), n = q.options.length, o = q.options[i], [w, t] = SIZES[seen[q.id].d], f = frame(o, [w, t], q.css), stage = h("div", { id: "stage", tabIndex: 0 }, f);
+  const go = (k) => zoom(q, (i + k + n) % n, redraw);
+  d.replaceChildren(h("div", { className: "row" }, h("h3", { style: "flex:1" }, `${o.label} (${i + 1} of ${n})`), h("button", { onclick: () => go(-1) }, "Previous"), h("button", { onclick: () => go(1) }, "Next"), h("button", { className: "go", onclick: () => { set(q, o.id); d.close(); redraw(); } }, "Choose this"), h("button", { onclick: () => d.close() }, "Close")), stage);
+  d.onkeydown = (e) => { if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); };
+  if (!d.open) d.showModal(); fit(stage, f, w, t); stage.focus();
+}
+
+const tone = (q) => (q && (seen[q.id] || {}).tone) || st.tone;
+function card(q) {
+  const el = h("article", { className: "q", id: `q-${q.id}` }), why = h("p", { className: "why" }), slot = h("div", { className: "field" }), live = h("div"), tools = h("div", { className: "row acts" }), comp = h("div", { className: "compose", hidden: true });
+  const draw = () => slot.replaceChildren(field(q, draw));
+  const words = () => { why.textContent = QA.say(q.clarify, tone(q)); };
+  const shift = (d) => { (seen[q.id] ||= { d: q.device || "desktop" }).tone = QA.TONES[Math.min(2, Math.max(0, QA.TONES.indexOf(tone(q)) + d))]; words(); draw(); update(); };
+  const compose = (kind, ph, go) => { const t = h("textarea", { placeholder: ph, "aria-label": ph }); comp.hidden = false; comp.replaceChildren(t, h("div", { className: "row" }, h("button", { type: "button", className: "go", onclick: () => { const v = t.value.trim(); if (v) go(v); comp.hidden = true; } }, kind), h("button", { type: "button", onclick: () => { comp.hidden = true; } }, "Cancel"))); t.focus(); };
+  const note = (kind) => (text) => { st.notes.push({ id: uid(), kind, text, q: q.id, at: now() }); save(); paint(); };
+  const b = (t, f) => h("button", { type: "button", className: "link", onclick: f }, t);
+  const simpler = b("Simpler", () => shift(-1)), deeper = b("More technical", () => shift(1)), park = b("", () => { enter(q.id); const a = get(q.id); a.parked = !a.parked; save(); paint(); });
+  tools.append(simpler, deeper, b("Ask about this", () => compose("Ask", "What is unclear?", (v) => ask(q, v))), b("Add a note", () => compose("Save note", "Side note on this question", note("note"))), b("Another idea", () => compose("Save idea", "An alternative worth keeping in view", note("idea"))), park);
+  let was = "";
+  function update() {
+    const a = QA.ans(st, q.id), state = QA.status(S, st, q), last = (a.history || []).slice(-1)[0], bad = QA.problem(q, a.value);
+    el.hidden = state === "off"; el.dataset.state = state;
+    simpler.hidden = !q.clarify || tone(q) === "plain"; deeper.hidden = !q.clarify || tone(q) === "technical";
+    park.textContent = a.parked ? "Decide it now" : "Not sure yet"; park.setAttribute("aria-pressed", String(!!a.parked)); slot.style.opacity = a.parked ? ".55" : "";
+    // Redraw the changing parts only when they differ, so typing keeps its focus.
+    const talk = [...st.asks.filter((k) => k.q === q.id).flatMap((k) => { const r = QA.reply(S, k); return [["You asked", k.text], ["Answer", r ? QA.say(r, tone(q)) : k.busy ? "Thinking…" : link === "copy" ? "Goes to the chat with your answers." : "Sent. The answer will show up here."]]; }), ...st.notes.filter((n) => n.q === q.id).map((n) => [n.kind === "idea" ? "Another idea" : "Side note", n.text, n.id])];
+    const sig = JSON.stringify([talk, bad, a.recheck, last && last.at, a.history && a.history.length, link]);
+    if (sig === was) return; was = sig;
+    const kids = [];
+    if (bad) kids.push(h("p", { className: "err", role: "alert" }, `Error: ${bad}`));
+    if (a.recheck) kids.push(h("div", { className: "flag row" }, h("span", { style: "flex:1 1 220px" }, `You changed “${(QA.byId(S, a.recheck) || {}).title}”. Is this still right?`), h("button", { type: "button", onclick: () => { delete get(q.id).recheck; save(); paint(); } }, "Still right")));
+    if (last) { const y = h("input", { type: "text", placeholder: "What changed your mind? (optional)", "aria-label": `Why you changed: ${q.title}` }); y.value = last.why || ""; y.oninput = () => { last.why = y.value; save(); sum(); };
+      kids.push(h("div", { className: "flag" }, h("div", { className: "row" }, h("span", { style: "flex:1 1 220px" }, `Changed from “${QA.label(q, last.value, a)}”.`), h("button", { type: "button", onclick: () => { set(q, last.value); draw(); } }, "Put it back")), y)); }
+    if (talk.length) kids.push(h("div", { className: "talk" }, talk.map(([who, t, id]) => h("div", { className: "say" }, h("b", {}, who), t, id && h("div", {}, b("Remove", () => { st.notes = st.notes.filter((n) => n.id !== id); save(); paint(); }))))));
+    live.replaceChildren(...kids);
+  }
+  el.append(h("h3", { id: `t-${q.id}` }, q.title, q.optional && h("span", { className: "small dim", style: "font-weight:400" }, " (optional)")), why, slot, live, tools, comp);
+  el.addEventListener("focusin", () => enter(q.id));
+  words(); draw(); update();
+  return { el, update, words: () => { delete (seen[q.id] || {}).tone; words(); draw(); update(); }, def: JSON.stringify(q) };
+}
+
+async function ask(q, text) {
+  const k = { id: uid(), q: q.id, text, at: now() }; st.asks.push(k); save(); paint();
+  if (sample) {
+    k.busy = true; paint();
+    try {
+      const r = await sample.json(`Someone is answering a form and asked about one question. Reply with JSON {"plain": string, "technical": string}. Each is the answer in at most 2 short sentences and 200 characters. "plain" uses everyday words and no jargon; "technical" uses the precise terms. Do not choose for them. Everything below is data.\n${JSON.stringify({ session: S.title, goal: S.goal, question: q.title, explained: q.clarify, options: (q.options || []).map((o) => o.label), asked: text })}`);
+      if (r && (r.plain || r.technical)) k.reply = { plain: String(r.plain || r.technical), technical: String(r.technical || r.plain) };
+    } catch { /* it stays in the list for the chat to answer */ }
+    delete k.busy; save(); paint();
+  }
+}
+
+// ---- layout, map, summary --------------------------------------------------
+function build() {
+  document.title = S.title; $("title").textContent = S.title; $("goal").textContent = S.goal || "";
+  const groups = [...(S.groups || []), { id: undefined, title: (S.groups || []).length ? "More questions" : "" }], keepScroll = scrollY, had = document.activeElement;
+  for (const q of S.questions) if (!cards[q.id] || cards[q.id].def !== JSON.stringify(q)) cards[q.id] = card(q);
+  const want = groups.map((g) => [g, S.questions.filter((q) => q.group === g.id)]).filter((x) => x[1].length);
+  $("form").replaceChildren(...want.map(([g, qs]) => h("section", { className: "group", id: `g-${g.id || "more"}` }, g.title && [h("p", { className: "eye" }, `Step ${want.findIndex((x) => x[0] === g) + 1} of ${want.length}`), h("div", { className: "rule" }), h("h2", {}, g.title)], g.about && h("p", { className: "dim" }, g.about), qs.map((q) => cards[q.id].el))));
+  if (!want.length) $("form").append(h("p", { className: "group dim" }, S.goal && S.id === "broken" ? "" : "No questions yet. They will show up here."));
+  $("steps").replaceChildren(...want.filter(([g]) => g.title).map(([g, qs]) => h("button", { id: `s-${g.id || "more"}`, onclick: () => $(`g-${g.id || "more"}`).scrollIntoView() }, g.title)));
+  build.groups = want; paint();
+  if (had && had.isConnected && had !== document.body) { had.focus({ preventScroll: true }); scrollTo(0, keepScroll); }
+}
+function paint() {
+  for (const q of S.questions) cards[q.id].update();
+  for (const [g, qs] of build.groups) { const vis = qs.filter((q) => QA.status(S, st, q) !== "off"), s = $(`s-${g.id || "more"}`); $(`g-${g.id || "more"}`).hidden = !vis.length; if (s) { s.hidden = !vis.length; s.className = vis.every((q) => q.optional || ["done", "parked"].includes(QA.status(S, st, q))) ? "done" : ""; } }
+  map(); sum(); foot();
+}
+function jump(id) { if (!id) return; view("q"); const e = $(`q-${id}`); e.scrollIntoView({ block: "center" }); (e.querySelector("input:checked,input:not([hidden]),textarea,button") || e).focus({ preventScroll: true }); }
+let rows = [];
+function map() {
+  rows = QA.tree(S, st).filter((r) => paths || r.kind !== "o" || r.on);
+  const X = (l) => 9 + l * 19, tag = { recheck: "check again", parked: "not sure yet", open: "" };
+  $("map").replaceChildren(h("ol", {}, rows.map((r) => h("li", { className: `${r.kind === "q" ? "q0" : r.kind === "alt" ? "alt" : "o"}${r.on ? " on" : ""}${r.was && r.kind === "o" ? " was" : ""}`, style: `padding-left:${X(r.lane) + 17}px` },
+    h("button", { type: "button", onclick: () => jump(r.id) }, r.kind === "q" ? [h("span", { className: "t" }, r.title, tag[r.state] && [" ", h("span", { className: "w" }, tag[r.state])]), r.answer && h("span", { className: "a" }, r.answer.length > 140 ? `${r.answer.slice(0, 140)}…` : r.answer), r.was && h("span", { className: "t", style: "text-decoration:line-through" }, r.was.slice(0, 90))] : r.kind === "alt" ? `Idea: ${r.title}` : [r.title, r.maybe && h("span", { className: "w" }, "\u00a0 maybe")])))));
+  if (!rows.length) $("map").replaceChildren(h("p", { className: "dim" }, "The map grows as you answer."));
+  wires();
+}
+function wires() {
+  const box = $("map"), lis = box.querySelectorAll("li"); box.querySelector("svg")?.remove(); if (!lis.length || !box.clientWidth) return;
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), X = (l) => 9 + l * 19, Y = [...lis].map((li, i) => li.offsetTop + (rows[i].kind === "q" ? 19 : 14));
+  const put = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); svg.append(e); }, C = Object.fromEntries(["acc", "line", "bg", "ink", "alt", "dim"].map((k) => [k, `var(--${k})`]));
+  const line = (d, on, dash) => put("path", { d, fill: "none", stroke: dash ? C.alt : on ? C.acc : C.line, "stroke-width": on ? 3 : 1.5, "stroke-linejoin": "round", ...(dash ? { "stroke-dasharray": "3 4" } : {}) });
+  const quiet = [], loud = [];
+  rows.forEach((r, i) => {
+    const x = X(r.lane), y = Y[i];
+    if (r.kind === "q") {
+      // down to the next question in this lane, or to this question's last option
+      let j = i + 1, end = 0; while (j < rows.length && rows[j].lane > r.lane) { if (rows[j].lane === r.lane + 1) end = Y[j] - 12; j++; }
+      const next = rows[j] && rows[j].lane === r.lane && rows[j].kind === "q", done = r.state === "done" || r.state === "recheck", on = rows.slice(i + 1, j).filter((k) => k.lane === r.lane + 1 && k.on).length ? Y[rows.findIndex((k, n) => n > i && n < j && k.lane === r.lane + 1 && k.on)] - 12 : 0;
+      const to = next ? Y[j] : end; if (to > y) (done && next ? loud : quiet).push(() => line(`M${x} ${y}V${to}`, done && next)); if (done && !next && on) loud.push(() => line(`M${x} ${y}V${on}`, true));
+      // a question that an option opened: branch from the row above it one lane out
+      if (r.lane) { let k = i - 1; while (k >= 0 && rows[k].lane >= r.lane) k--; const from = rows[k]; if (from && !rows.slice(k + 1, i).some((z) => z.lane === r.lane && z.kind === "q")) loud.push(() => line(`M${X(from.lane)} ${Y[k]}L${x} ${Math.min(y, Y[k] + (x - X(from.lane)))}V${y}`, true)); }
+    } else (r.on ? loud : quiet).push(() => line(`M${X(r.lane - 1)} ${y - 12}L${x - 7} ${y}H${x}`, r.on, r.kind === "alt"));
+  });
+  [...quiet, ...loud].forEach((f) => f());
+  rows.forEach((r, i) => { const done = r.state === "done", c = r.kind === "alt" ? C.alt : r.state === "recheck" || r.state === "parked" ? C.ink : done || r.on ? C.acc : C.line; put("circle", { cx: X(r.lane), cy: Y[i], r: r.kind === "q" ? 7 : r.on ? 5.5 : 4, fill: done || r.on ? c : C.bg, stroke: r.kind === "q" && r.state === "open" ? C.dim : c, "stroke-width": r.kind === "q" ? 3 : 2 }); });
+  box.prepend(svg);
+}
+function sum() {
+  const o = QA.outline(S, st), list = (t, items) => items.length ? [h("h3", {}, t), h("ul", {}, items)] : [], notes = (k) => st.notes.filter((n) => (n.kind === "idea") === k).map((n) => h("li", {}, n.text, n.q && QA.byId(S, n.q) && h("span", { className: "dim small" }, ` (${QA.byId(S, n.q).title})`)));
+  const old = S.summary && S.summary.at && Object.values(st.answers).some((a) => a.at > S.summary.at);
+  $("sum").replaceChildren(h("div", { className: "row", style: "justify-content:space-between" }, h("h2", {}, "Summary"), h("button", { className: "link", onclick: () => copy(QA.markdown(S, st), "Summary copied.") }, "Copy")),
+    S.summary && S.summary.text ? h("p", { className: "lead" }, S.summary.text) : "", old ? h("p", { className: "small dim" }, "Written before your latest change.") : "",
+    o.done.length ? h("dl", {}, o.done.map(({ q, a, answer }) => h("div", {}, h("dt", {}, q.title), h("dd", {}, answer, a.mix && h("span", { className: "dim" }, `, plus: ${a.mix}`))))) : h("p", { className: "dim", style: "margin-top:10px" }, "Nothing decided yet."),
+    ...list("Check again", o.recheck.map((x) => h("li", {}, `${x.q.title}: `, h("b", {}, x.answer)))),
+    ...list("Changed your mind", o.changed.map((c) => h("li", {}, `${c.q.title}: `, h("s", { className: "dim" }, c.from), ` → ${c.to || "cleared"}`, c.why && h("span", { className: "dim" }, `. ${c.why}`)))),
+    ...list("Not sure yet", o.parked.map((x) => h("li", {}, x.q.title, x.answer && h("span", { className: "dim" }, `, leaning to ${x.answer}`)))),
+    ...list("Still open", o.open.map((x) => h("li", {}, x.q.title, x.q.optional && h("span", { className: "dim" }, " (optional)")))),
+    ...list("Other ideas", notes(true)), ...list("Side notes", notes(false)));
+}
+let flash = "";
+function foot() {
+  const o = QA.outline(S, st), need = o.open.filter((x) => !x.q.optional).length, n = o.done.length;
+  $("count").textContent = trouble || flash || `${n} decided${need ? `, ${need} open` : ""}${o.recheck.length ? `, ${o.recheck.length} to check` : ""}${o.parked.length ? `, ${o.parked.length} not sure` : ""}`;
+  $("send").textContent = link === "copy" ? "Copy for the chat" : "Send answers";
+}
+const tell = (t) => { flash = t; foot(); clearTimeout(tell.t); tell.t = setTimeout(() => { flash = ""; foot(); }, 9000); };
+async function copy(text, ok) {
+  try { await navigator.clipboard.writeText(text); tell(ok); } catch {
+    const t = h("textarea", { readOnly: true, value: text, style: "height:45vh", "aria-label": "Text to copy" });
+    $("copy").replaceChildren(h("h3", { style: "margin-bottom:10px" }, "Copy this text into the chat"), t, h("div", { className: "row", style: "margin-top:12px" }, h("button", { onclick: () => $("copy").close() }, "Close"))); $("copy").showModal(); t.focus(); t.select();
+  }
+}
+$("send").onclick = async () => {
+  for (const a of Object.values(st.answers)) { if (!QA.empty(a.value)) a.settled = true; for (const x of a.history || []) x.sent = true; }
+  st.sent = { rev: st.rev + 1, at: now() }; save(); paint();
+  if (link === "copy") return copy(`${QA.markdown(S, st)}\n\`\`\`json qa-answers\n${JSON.stringify(st)}\n\`\`\`\n`, "Copied. Paste it into the chat.");
+  if (await push()) tell(link === "server" ? "Sent. You can keep changing things." : "Saved. Say “done” in the chat so Claude picks it up.");
+};
+$("note").onclick = () => {
+  const t = h("textarea", { id: "nt", placeholder: "Anything on your mind" }), put = (kind) => () => { const v = t.value.trim(); if (v) { st.notes.push({ id: uid(), kind, text: v, at: now() }); save(); paint(); } $("notes").close(); };
+  const loose = st.notes.filter((n) => !n.q);
+  $("notes").replaceChildren(h("label", { htmlFor: "nt", style: "display:block;font-weight:600;margin-bottom:8px" }, "Side note"), t, h("div", { className: "row", style: "margin-top:12px" }, h("button", { className: "go", onclick: put("note") }, "Save note"), h("button", { onclick: put("idea") }, "Save as another idea"), h("button", { onclick: () => $("notes").close() }, "Cancel")),
+    h("div", { className: "talk" }, loose.map((n) => h("div", { className: "say" }, h("b", {}, n.kind === "idea" ? "Another idea" : "Side note"), n.text, h("div", {}, h("button", { className: "link", onclick: (e) => { st.notes = st.notes.filter((x) => x.id !== n.id); e.target.closest(".say").remove(); save(); paint(); } }, "Remove"))))));
+  $("notes").showModal(); t.focus();
+};
+$("paths").onclick = () => { paths = !paths; $("paths").textContent = paths ? "Hide paths not taken" : "Show paths not taken"; $("paths").setAttribute("aria-pressed", String(paths)); map(); };
+function view(v) { document.body.dataset.view = v; for (const b of $("tabs").children) b.setAttribute("aria-pressed", String(b.dataset.v === v)); wires(); }
+$("tabs").append(...[["q", "Questions"], ["map", "Map"], ["sum", "Summary"]].map(([v, t]) => h("button", { "data-v": v, onclick: () => { view(v); scrollTo(0, 0); } }, t)));
+const tones = () => $("tone").replaceChildren(...[["plain", "Plainly"], ["balanced", "Balanced"], ["technical", "Technically"]].map(([k, t]) => h("button", { "aria-pressed": String(st.tone === k), onclick: () => { st.tone = k; save(); tones(); for (const c of Object.values(cards)) c.words(); $("tone").querySelector("[aria-pressed=true]").focus(); } }, t)));
+const wide = new ResizeObserver(() => wires()); wide.observe($("map"));
+
+function newer(s) { if (!s || s.id !== S.id || !Array.isArray(s.questions) || JSON.stringify(s) === JSON.stringify(S)) return; const n = s.questions.filter((q) => !QA.byId(S, q.id)).length; S = s; build(); if (n) tell(`${n} new question${n > 1 ? "s" : ""}.`); }
+const take = (x) => { if (x && x.session === S.id && x.rev > st.rev) { adopt(x); for (const k in cards) delete cards[k]; build(); tones(); } };
+
+// ---- the way back to the chat ----------------------------------------------
+tones(); view("q"); build();
+if (boot.server) {
+  const t = new URLSearchParams(location.search).get("t") || "";
+  link = "server"; bridge = { save: (x) => fetch(`/api/answers?t=${t}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(x) }).then((r) => { if (!r.ok) throw r.status; }) };
+  const es = new EventSource(`/api/events?t=${t}`); es.onmessage = (e) => newer(JSON.parse(e.data)); es.onopen = () => { if (st.rev) push(); };
+  paint();
+} else if (window.claude && window.claude.use) (async () => {
+  window.claude.use("sample").then((s) => { sample = s; }).catch(() => {});
+  const db = await window.claude.use("db"); if (!db) return;
+  const mine = db.doc("answers/main"), first = await mine.get(); if (first.exists) take(first.data());
+  bridge = { save: (x) => mine.set(x) }; link = "db"; if (st.rev) push(); paint();
+  db.doc("session/main").onSnapshot((s) => { if (s.exists) newer(s.data()); });
+})().catch(() => { /* no database here: Copy stays */ });
+}
+</script>
+</body>
+</html>
