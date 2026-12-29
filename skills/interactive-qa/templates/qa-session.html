@@ -73,7 +73,8 @@ body:not([data-view=sum]) #sum,body[data-view=sum] :is(#form,#side){display:none
 .stick{--note:light-dark(#fdf0b8,#3b3214);--edge:light-dark(#ecd98a,#5c4f22);background:var(--note);border:1px solid var(--edge);border-radius:4px;padding:10px 11px;display:grid;gap:7px;align-content:start;font-size:15px;line-height:1.4}.stick.other{--note:light-dark(#d8f3dc,#16351f);--edge:light-dark(#a9d8b2,#2a5a38)}.stick.mine{--note:light-dark(#d9e7ff,#152a52);--edge:light-dark(#b0caf8,#2b4a85)}.stick[draggable=true]{cursor:grab}.stick:hover{border-color:var(--ink)}
 .stick[data-v=keep]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.stick[data-v=drop]>:is(b,.hint){opacity:.6;text-decoration:line-through}.stick.lift{opacity:.4}.stick .hint{font-size:14px}.stick .who{font:500 12px/1.2 var(--mono);display:flex;justify-content:space-between;gap:8px}
 .stick .seg{background:var(--bg);display:flex;border-color:var(--edge)}.stick .seg button{flex:1;min-height:34px;padding:0 4px;font-size:14px}.stick :is(select,input:not([type=radio],[type=checkbox])){min-height:34px;padding:4px 8px;font-size:14px;border-color:var(--edge);border-radius:8px;width:100%;background:var(--bg);color:inherit}.stick textarea{min-height:64px;padding:8px;font-size:15px}.stick .in{font-size:14px;color:inherit}.stick .clips{grid-template-columns:1fr;margin:0}.stick .clip .pre{height:76px}
-.wall{display:grid;gap:12px;margin-top:12px}.pile{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--soft);display:grid;gap:10px;align-content:start}.pile.over,.newpile.over{border-color:var(--acc);background:var(--pick);box-shadow:0 0 0 1px var(--acc)}.pile .notes{display:grid;gap:10px;align-content:start;align-items:start;min-height:44px}.pile.loose .notes{grid-template-columns:repeat(auto-fill,minmax(min(100%,196px),1fr))}
+.rated{display:grid;gap:4px;font-size:14px}.rated .row{gap:4px 10px}.dots{display:inline-flex;gap:3px;vertical-align:1px;margin-right:7px}.dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor}.dots i.on{background:currentColor}.rec{font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:999px;padding:1px 9px}.stage{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;padding:14px}.stage h3{font-size:16px;margin:0}.stage .pickone{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.stage .pickone:has(:checked){border-color:var(--acc);background:var(--pick)}
+.wall{display:grid;gap:12px;margin-top:12px}.pile{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--soft);display:grid;gap:10px;align-content:start}.pile.over,.newpile.over{border-color:var(--acc);background:var(--pick);box-shadow:0 0 0 1px var(--acc)}.pile .notes{display:grid;gap:10px;align-content:start;align-items:start;min-height:44px}.pile.loose .notes:has(>p){min-height:0}.pile.loose .notes{grid-template-columns:repeat(auto-fill,minmax(min(100%,196px),1fr))}
 .piles{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,226px),1fr));align-items:start}.pile .top{display:flex;gap:6px;align-items:center}.pile .top input{font-weight:600}.pile .top button{width:44px;padding:0;background:none;border-color:transparent}.newpile{min-height:110px;border:2px dashed var(--line);border-radius:14px;background:none;width:100%;color:var(--dim);white-space:normal}
 .key{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;background:light-dark(#fdf0b8,#3b3214);border:1px solid light-dark(#ecd98a,#5c4f22)}.key.other{background:light-dark(#d8f3dc,#16351f);border-color:light-dark(#a9d8b2,#2a5a38)}#me{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:14px;color:var(--dim)}#me[hidden]{display:none}#me input{max-width:220px;min-height:36px;padding:4px 10px;font-size:15px}.key.mine{background:light-dark(#d9e7ff,#152a52);border-color:light-dark(#b0caf8,#2b4a85)}
 @media(hover:none){.stick .seg button,.stick select{min-height:44px!important}}
@@ -211,7 +212,7 @@ var QA = (() => {
     const q = byId(s, c.q), a = ans(st, c.q);
     if (!q || a.parked || empty(a.value) || !visible(s, st, q, seen)) return false;
     const ks = q.type === "ideas" ? Object.keys(a.value).filter((k) => a.value[k] === "keep") : arr(a.value).map(key);
-    if ("is" in c) return q.type === "ideas" ? ks.includes(c.is) : ks.length === 1 && ks[0] === c.is;
+    if ("is" in c) return q.type === "ideas" ? (final(q, a) ? final(q, a) === c.is : ks.includes(c.is)) : ks.length === 1 && ks[0] === c.is;
     if ("in" in c) return ks.some((k) => c.in.includes(k));
     if ("has" in c) return ks.includes(c.has);
     if ("isNot" in c) return !ks.includes(c.isNot);
@@ -229,7 +230,7 @@ var QA = (() => {
     const a = ans(st, q.id);
     if (!visible(s, st, q)) return "off";
     if (a.parked) return "parked";
-    if (empty(a.value) || problem(q, a.value)) return "open";
+    if (empty(a.value) || problem(q, a.value) || (q.type === "ideas" && q.review !== false && !final(q, a))) return "open";
     return a.recheck ? "recheck" : "done";
   }
 
@@ -237,7 +238,7 @@ var QA = (() => {
     if (empty(v)) return "";
     const name = (k) => (options(q, a).find((o) => o.id === k) || { label: `${k} (removed)` }).label;
     if (PICK.includes(q.type)) return arr(v).map((x) => (typeof x === "object" ? x.other : name(x))).join(", ");
-    if (q.type === "ideas") return ["keep", "maybe", "drop"].map((k) => [k, Object.keys(v).filter((i) => v[i] === k).map(name)]).filter((x) => x[1].length).map(([k, n]) => `${{ keep: "Keep", maybe: "Maybe", drop: "Drop" }[k]}: ${n.join(", ")}`).join("; ");
+    if (q.type === "ideas") return (a && v === a.value && final(q, a) ? `Final choice: ${name(a.final)}; ` : "") + ["keep", "maybe", "drop"].map((k) => [k, Object.keys(v).filter((i) => v[i] === k).map(name)]).filter((x) => x[1].length).map(([k, n]) => `${{ keep: "Keep", maybe: "Maybe", drop: "Drop" }[k]}: ${n.join(", ")}`).join("; ");
     if (["date", "datetime"].includes(q.type)) return when(v);
     return q.unit ? `${v} ${q.unit}` : String(v);
   }
@@ -276,6 +277,29 @@ var QA = (() => {
     const b = a.board || {}, gs = grouped(a), v = a.value || {};
     return [...gs, { id: "", name: "" }].flatMap((g) => ideas(q, a).filter((o) => (gs.some((x) => x.id === (b.at || {})[o.id]) ? b.at[o.id] : "") === g.id).map((o) => ({ o, group: g.name, mark: v[o.id] || "", why: ((b.why || {})[o.id] || "").trim() })));
   }
+  // A board goes in stages: "list" every idea, "wait" while the assistant rates,
+  // sorts and groups them, then "rate" for the user's own marks and the final
+  // choice. The request is an ask of kind "review"; the answer is in the ask
+  // itself (asked from the page) or in the session's reviews.
+  function review(s, st, q) {
+    if (q.review === false) return { stage: "rate", off: true, of: {} };
+    const all = st.asks.filter((k) => k.kind === "review" && k.q === q.id), last = all[all.length - 1], res = (k) => k.review || (s.reviews || []).find((r) => r.to === k.id), k = [...all].reverse().find(res), got = k && res(k);
+    return { stage: got ? "rate" : last ? "wait" : "list", ask: last, from: k, got, late: !!last && !res(last), of: Object.fromEntries(((got || {}).groups || []).flatMap((g) => g.ideas || []).map((x) => [x.id, x])) };
+  }
+  // What is wrong with a review, in words the assistant can act on.
+  function reviewErrors(q, a, k, r) {
+    const E = [], ids = options(q, a).map((o) => o.id), seen = new Set(); if (!r || !Array.isArray(r.groups) || !r.groups.length) return ["groups is missing."];
+    for (const g of r.groups) { if (!g || !g.name) E.push("a group has no name."); for (const x of arr(g && g.ideas)) {
+      if (!x || !ids.includes(x.id)) { E.push(`idea "${x && x.id}" is not on the board.`); continue; } if (seen.has(x.id)) E.push(`idea "${x.id}" is there twice.`); seen.add(x.id);
+      if (!Number.isInteger(x.score) || x.score < 1 || x.score > 5) E.push(`idea "${x.id}": score is a whole number from 1 to 5.`); if (!x.why || typeof x.why !== "string") E.push(`idea "${x.id}": why is missing.`); else if (x.why.length > 160) E.push(`idea "${x.id}": why is over 160 characters.`); } }
+    for (const id of (k.ideas || []).filter((i) => ids.includes(i) && !seen.has(i))) E.push(`idea "${id}" is missing.`);
+    if (!r.groups.some((g) => arr(g && g.ideas).some((x) => x && x.pick))) E.push("recommend at least one idea with pick.");
+    return E;
+  }
+  // How people on a shared page marked one idea.
+  const votes = (a, id) => Object.values(a.votes || {}).filter((v) => (v.marks || {})[id]).map((v) => ({ who: v.who || "Guest", mark: v.marks[id], why: ((v.why || {})[id] || "").trim() }));
+  const final = (q, a) => (a.final && (a.value || {})[a.final] === "keep" && options(q, a).some((o) => o.id === a.final) ? a.final : "");
+
   const touched = (a) => !!((a.added || []).length || ((a.board || {}).groups || []).length || !empty(a.value));
 
   // The text for a tone, or the nearest one written.
@@ -292,7 +316,7 @@ var QA = (() => {
     const parent = (q) => { const c = conds(q.showIf)[0]; return c && ids.includes(c.q) ? c : null; };
     const walk = (q, lane) => {
       const a = ans(st, q.id), state = status(s, st, q), kids = shown.filter((k) => (parent(k) || {}).q === q.id);
-      const sort = q.type === "ideas" && !a.parked ? a.value || {} : null, pick = PICK.includes(q.type) || q.type === "ideas", chosen = a.parked ? [] : sort ? Object.keys(sort).filter((k) => sort[k] === "keep") : arr(a.value).map(key);
+      const sort = q.type === "ideas" && !a.parked ? a.value || {} : null, pick = PICK.includes(q.type) || q.type === "ideas", last = q.type === "ideas" && final(q, a), chosen = a.parked ? [] : last ? [last] : sort ? Object.keys(sort).filter((k) => sort[k] === "keep") : arr(a.value).map(key);
       const past = sort ? [] : (a.history || []).flatMap((x) => arr(x.value).map(key));
       rows.push({ kind: "q", id: q.id, lane, state, title: q.topic || q.title, answer: pick || a.parked ? "" : label(q, a.value, a), was: pick ? "" : (a.history || []).map((x) => label(q, x.value, a)).slice(-1)[0] });
       let left = kids;
@@ -302,8 +326,8 @@ var QA = (() => {
         const gs = q.type === "ideas" ? grouped(a) : [];
         if (gs.length) for (const g of [...gs, { id: "", name: "" }]) {
           const its = board(q, a).filter((x) => x.group === g.name), deep = g.id ? 2 : 1; if (!its.length) continue;
-          if (g.id) rows.push({ kind: "o", id: q.id, lane: lane + 1, group: true, on: its.some((x) => x.mark === "keep"), title: g.name });
-          for (const x of its) { const on = x.mark === "keep"; rows.push({ kind: "o", id: q.id, lane: lane + deep, on, was: x.mark === "drop", maybe: x.mark === "maybe", title: x.o.label }); if (on) for (const k of left.filter((k) => { const c = parent(k); return [c.is, c.has, ...arr(c.in)].includes(x.o.id); })) { walk(k, lane + deep + 1); left = left.filter((y) => y !== k); } }
+          if (g.id) rows.push({ kind: "o", id: q.id, lane: lane + 1, group: true, on: its.some((x) => (last ? x.o.id === last : x.mark === "keep")), title: g.name });
+          for (const x of its) { const on = last ? x.o.id === last : x.mark === "keep"; rows.push({ kind: "o", id: q.id, lane: lane + deep, on, was: x.mark === "drop", maybe: x.mark === "maybe", title: x.o.label }); if (on) for (const k of left.filter((k) => { const c = parent(k); return [c.is, c.has, ...arr(c.in)].includes(x.o.id); })) { walk(k, lane + deep + 1); left = left.filter((y) => y !== k); } }
         } else for (const o of [...options(q, a), ...arr(a.value).filter((v) => v && v.other).map((v) => ({ id: "other", label: v.other }))]) {
           const on = chosen.includes(o.id);
           rows.push({ kind: "o", id: q.id, lane: lane + 1, on, was: !on && (past.includes(o.id) || (sort || {})[o.id] === "drop"), maybe: (sort || {})[o.id] === "maybe", title: o.label });
@@ -369,7 +393,8 @@ var QA = (() => {
     block("Not sure yet", o.parked.map(({ q, answer }) => `- **${q.title}** (\`${q.id}\`)${answer ? `, leaning to ${one(answer)}` : ""}`));
     block("Still open", o.open.map(({ q, a }) => `- **${q.title}** (\`${q.id}\`)${q.optional ? ", optional" : ""}${problem(q, a.value) ? `. Entered ${label(q, a.value, a)}: ${problem(q, a.value)}` : ""}`));
     for (const q of s.questions) if (visible(s, st, q)) block(`Comments on the mockups: ${q.title} (\`${q.id}\`)`, remarks(q, ans(st, q.id)).map(remarkLine));
-    for (const q of s.questions) if (q.type === "ideas" && visible(s, st, q) && touched(ans(st, q.id))) block(`On the board: ${q.title} (\`${q.id}\`)`, board(q, ans(st, q.id)).map((x) => `- ${one(x.o.label)} (${[x.mark || "no mark", x.group && `group "${one(x.group)}"`, x.o.mine && `added by ${x.o.who ? one(x.o.who) : "the user"}`].filter(Boolean).join(", ")})${x.why ? `. Why: ${one(x.why)}` : ""}`));
+    for (const q of s.questions) if (q.type === "ideas" && visible(s, st, q) && touched(ans(st, q.id)) && review(s, st, q).stage === "rate") block(`On the board: ${q.title} (\`${q.id}\`)`, board(q, ans(st, q.id)).map((x) => `- ${one(x.o.label)} (${[x.mark || "no mark", x.group && `group "${one(x.group)}"`, x.o.mine && `added by ${x.o.who ? one(x.o.who) : "the user"}`].filter(Boolean).join(", ")})${x.why ? `. Why: ${one(x.why)}` : ""}${votes(ans(st, q.id), x.o.id).map((v) => `. ${one(v.who)}: ${v.mark}${v.why ? `, ${one(v.why)}` : ""}`).join("")}`));
+    for (const q of s.questions) { const r = review(s, st, q); if (q.type === "ideas" && r.late) block(`Ideas to rate: ${q.title} (\`${q.id}\`), request \`${r.ask.id}\``, ideas(q, ans(st, q.id)).map((o) => `- \`${o.id}\` ${one(o.label)}${o.mine ? ` (added by ${o.who ? one(o.who) : "the user"})` : ""}`)); }
     const about = (n) => `${n.q && byId(s, n.q) ? ` (on: ${byId(s, n.q).title})` : ""}${n.who ? ` (from ${one(n.who)})` : ""}`;
     block("Other ideas", st.notes.filter((n) => n.kind === "idea").map((n) => `- ${one(n.text)}${about(n)}`));
     block("Side notes", st.notes.filter((n) => n.kind !== "idea").map((n) => `- ${one(n.text)}${about(n)}`));
@@ -399,7 +424,7 @@ var QA = (() => {
         row.push(`| [${cell(name(q))}](${path}) | ${has ? cell(said.join(", ")) : "Not answered yet"}${state === "recheck" ? " (check again)" : state === "parked" ? " (not sure yet)" : ""} |`);
         L.push(`## ${name(q)}`, "", q.topic && q.title, "", ...(has ? (said.length > 1 ? said.map((t) => `- **${one(t)}**`) : said.map((t) => (q.type === "long" ? t : `**${one(t)}**`))) : [q.optional ? "Not answered. It is optional." : "Not answered yet."]), "");
         if (o && o.hint) L.push(say(o.hint, st.tone), "");
-        if (q.type === "ideas" && touched(a)) L.push("### Board", "", "| Idea | Group | Mark | Why |", "|---|---|---|---|", ...board(q, a).map((x) => `| ${cell(x.o.label)}${x.o.mine ? ` (${cell(x.o.who || "yours")})` : ""} | ${cell(x.group)} | ${{ keep: "Keep", maybe: "Maybe", drop: "Drop" }[x.mark] || "No mark"} | ${cell(x.why)} |`), "");
+        if (q.type === "ideas" && touched(a)) { const r = review(s, st, q).of; L.push("### Board", "", "| Idea | Group | Rated | Your mark | Why |", "|---|---|---|---|---|", ...board(q, a).map((x) => `| ${cell(x.o.label)}${x.o.mine ? ` (${cell(x.o.who || "yours")})` : ""} | ${cell(x.group)} | ${r[x.o.id] ? `${r[x.o.id].score} of 5${r[x.o.id].pick ? ", recommended" : ""}. ${cell(r[x.o.id].why)}` : ""} | ${{ keep: "Keep", maybe: "Maybe", drop: "Drop" }[x.mark] || "No mark"} | ${cell([x.why, ...votes(a, x.o.id).map((v) => `${v.who}: ${v.mark}${v.why ? `, ${v.why}` : ""}`)].filter(Boolean).join(". "))} |`), ""); }
         if (state === "recheck") L.push(`> Check again: “${name(byId(s, a.recheck) || { title: a.recheck })}” changed after this was answered.`, "");
         if (state === "parked") L.push("> Not sure yet.", "");
         for (const c of (a.history || []).slice(-1)) L.push(`Changed from ${one(label(q, c.value, a))}.${c.why ? ` Why: ${one(c.why)}` : ""}`, "");
@@ -422,7 +447,7 @@ var QA = (() => {
   }
 
   const reply = (s, k) => k.reply || (s.replies || []).find((r) => r.to === k.id);
-  const waiting = (s, st) => st.asks.filter((k) => !reply(s, k));
+  const waiting = (s, st) => st.asks.filter((k) => k.kind !== "review" && !reply(s, k));
 
   function check(s) {
     const E = [], W = [], ids = new Set();
@@ -504,7 +529,7 @@ var QA = (() => {
     if (s.questions.filter((q) => !q.showIf).length > 12) W.push("More than 12 questions show at once. Ask fewer, or open them with showIf.");
     return { errors: E, warnings: W };
   }
-  return { TYPES, TONES, PICK, arr, same, key, fresh, ans, byId, options, empty, readWhen, when, iso, problem, visible, deps, status, label, say, tree, outline, remarks, markdown, files, attached, field, ideas, board, diff, patch, safe, size, MAX, reply, waiting, check };
+  return { TYPES, TONES, PICK, arr, same, key, fresh, ans, byId, options, empty, readWhen, when, iso, problem, visible, deps, status, label, say, tree, outline, remarks, markdown, files, attached, field, ideas, board, diff, patch, review, reviewErrors, votes, final, safe, size, MAX, reply, waiting, check };
 })();
 </script>
 <script>
@@ -679,7 +704,10 @@ function ideas(q) {
     b.order = ids; if (group) b.at[id] = group; else delete b.at[id];
   }
   const group = (id) => { const g = { id: uid(), name: "" }; B().groups.push(g); if (id) move(id, g.id); changed(`g:${g.id}`); };
-  const mark = (id, k) => { const v = { ...(A().value || {}) }; if (v[id] === k) delete v[id]; else v[id] = k; set(q, v); draw(); wall.querySelector(`[data-k="${id}:${k}"]`)?.focus(); };
+  // On a shared page each guest marks for themselves; the marks that decide are the host's.
+  const guest = !!boot.shared && !boot.host, R = () => QA.review(S, st, q), own = () => { const v = ((get(q.id).votes ||= {})[me.id] ||= {}); v.who = sign().who; v.marks ||= {}; v.why ||= {}; return v; };
+  const marks = (a) => (guest ? ((a.votes || {})[me.id] || {}).marks : a.value) || {}, whys = (a) => (guest ? ((a.votes || {})[me.id] || {}).why : (a.board || {}).why) || {};
+  const mark = (id, k) => { const v = { ...marks(A()) }; if (v[id] === k) delete v[id]; else v[id] = k; if (guest) { own().marks = v; save(); paint(); } else { set(q, v); if (A().final && v[A().final] !== "keep") { delete get(q.id).final; save(); paint(); } } draw(); wall.querySelector(`[data-k="${id}:${k}"]`)?.focus(); };
   const add = (texts) => { const list = texts.map((t) => t.trim().slice(0, 300)).filter(Boolean); if (!list.length) return; for (const label of list) (get(q.id).added ||= []).push({ id: `mine-${uid()}`, label, mine: true, ...sign() }); changed(); };
   function remove(o) {
     filesAt({ q: q.id, on: o.id }).forEach(detach); const a = get(q.id), b = B(); a.added = a.added.filter((x) => x.id !== o.id); delete b.at[o.id]; delete b.why[o.id]; b.order = b.order.filter((x) => x !== o.id);
@@ -691,18 +719,20 @@ function ideas(q) {
     el.ondrop = (e) => { if (!lifted || lifted.q !== q.id) return; e.preventDefault(); e.stopPropagation(); el.classList.remove("over"); const id = lifted.id; lifted = null; go(id, e); }; return el;
   };
   function note(o) {
-    const a = A(), b = a.board || {}, v = (a.value || {})[o.id], at = (b.at || {})[o.id] || "", c = clips({ q: q.id, on: o.id }), tip = QA.say(o.hint, tone(q)); live.push(c);
+    const a = A(), b = a.board || {}, r = R(), rate = r.stage === "rate", its = r.of[o.id], said = QA.votes(a, o.id).filter(() => !guest), v = marks(a)[o.id], at = (b.at || {})[o.id] || "", c = clips({ q: q.id, on: o.id }), tip = QA.say(o.hint, tone(q)); live.push(c);
     if (editing === o.id) {
       const t = h("textarea", { "aria-label": "Your idea", value: o.label, "data-k": `e:${o.id}` }), done = () => { const x = t.value.trim(); editing = null; if (x) o.label = x.slice(0, 300); changed(`m:${o.id}`); };
       t.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); done(); } else if (e.key === "Escape") { e.preventDefault(); editing = null; draw(); } };
       return h("div", { className: "stick mine" }, t, h("div", { className: "row" }, h("button", { type: "button", className: "go", onclick: done }, "Save")));
     }
-    const why = v && h("input", { type: "text", placeholder: v === "drop" ? "Why not? (optional)" : "Why? (optional)", "aria-label": `Why: ${o.label}`, maxLength: 300 }); if (why) { why.value = (b.why || {})[o.id] || ""; why.oninput = () => { B().why[o.id] = why.value; save(); paint(); }; }
+    const why = v && h("input", { type: "text", placeholder: v === "drop" ? "Why not? (optional)" : "Why? (optional)", "aria-label": `Why: ${o.label}`, maxLength: 300 }); if (why) { why.value = whys(a)[o.id] || ""; why.oninput = () => { (guest ? own() : B()).why[o.id] = why.value; save(); paint(); }; }
     const groups = (b.groups || []), to = h("select", { "aria-label": `Move: ${o.label}`, "data-k": `m:${o.id}`, onchange: () => { if (to.value === "+") return group(o.id); move(o.id, to.value); changed(`m:${o.id}`); } }, [["", "Not grouped"], ...groups.map((g, i) => [g.id, `In: ${g.name || `Group ${i + 1}`}`]), ["+", "New group…"]].map(([k, t]) => h("option", { value: k, selected: k === at }, t)));
     const el = zone({ q: q.id, on: o.id }, "div", { className: `stick${theirs(o) ? " other" : o.mine ? " mine" : ""}`, "data-v": v || "", "data-id": o.id, role: "group", "aria-label": o.label },
       h("div", { className: "who" }, theirs(o) ? o.who : o.mine ? "Yours" : "Suggested", o.mine && (!theirs(o) || boot.host) && h("span", { className: "row", style: "gap:12px" }, h("button", { type: "button", className: "in", "aria-label": `Edit: ${o.label}`, onclick: () => { editing = o.id; draw(); wall.querySelector(`[data-k="e:${o.id}"]`).select(); } }, "Edit"), h("button", { type: "button", className: "in", "aria-label": `Remove: ${o.label}`, onclick: () => remove(o) }, "Remove"))),
       h("b", {}, o.label), tip && h("div", { className: "hint" }, tip), c.el,
-      h("div", { className: "seg", role: "group", "aria-label": "Mark" }, [["keep", "Keep"], ["maybe", "Maybe"], ["drop", "Drop"]].map(([k, t]) => h("button", { type: "button", "data-k": `${o.id}:${k}`, "aria-pressed": String(v === k), onclick: () => mark(o.id, k) }, t))), why, to);
+      rate && !r.off && h("div", { className: "rated" }, its ? [h("div", { className: "row" }, h("span", {}, h("span", { className: "dots", "aria-hidden": "true" }, [1, 2, 3, 4, 5].map((n) => h("i", { className: n <= its.score ? "on" : "" }))), `Rated ${its.score} of 5`), its.pick && h("span", { className: "rec" }, "Recommended")), h("span", {}, its.why)] : h("span", {}, "Not rated yet")),
+      rate && h("div", { className: "seg", role: "group", "aria-label": "Your mark" }, [["keep", "Keep"], ["maybe", "Maybe"], ["drop", "Drop"]].map(([k, t]) => h("button", { type: "button", "data-k": `${o.id}:${k}`, "aria-pressed": String(v === k), onclick: () => mark(o.id, k) }, t))), rate && why, said.length > 0 && h("div", { className: "hint" }, said.map((x) => h("div", {}, `${x.who}: ${{ keep: "keep", maybe: "maybe", drop: "drop" }[x.mark]}${x.why ? `, ${x.why}` : ""}`))), rate && to);
+    if (!rate) return el;
     el.setAttribute("draggable", "true");
     el.ondragstart = (e) => { if (e.target !== el) return; lifted = { q: q.id, id: o.id }; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", o.label); setTimeout(() => el.classList.add("lift")); };
     el.ondragend = () => { lifted = null; el.classList.remove("lift"); for (const x of wall.querySelectorAll(".over")) x.classList.remove("over"); };
@@ -714,12 +744,30 @@ function ideas(q) {
   const pile = (cls, id, top, list) => drops(h("section", { className: `pile ${cls}`, "data-g": id }, top, h("div", { className: "notes" }, list.map(note), !list.length && h("p", { className: "small dim" }, id ? "Drag a note here." : "Every note is in a group."))), (x, e) => {
     const on = e.target.closest?.(".stick"), r = on && on.getBoundingClientRect(), next = on && (e.clientY < r.top + r.height / 2 ? on : on.nextElementSibling); move(x, id, next?.dataset.id); changed(); });
   function draw() {
-    live = []; const a = A(), all = QA.ideas(q, a), b = a.board || {}, groups = b.groups || [], v = a.value || {}, known = new Set(groups.map((g) => g.id)), of = (id) => all.filter((o) => (known.has((b.at || {})[o.id]) ? b.at[o.id] : "") === id), n = (k) => all.filter((o) => v[o.id] === k).length;
-    wall.replaceChildren(pile("loose", "", h("p", { className: "small", role: "status" }, `${all.length} notes: ${n("keep")} to keep, ${n("maybe")} maybe, ${n("drop")} dropped.`), of("")),
+    live = []; const a = A(), r = R(), rate = r.stage === "rate", all = QA.ideas(q, a), b = a.board || {}, groups = b.groups || [], v = marks(a), known = new Set(groups.map((g) => g.id)), of = (id) => all.filter((o) => (known.has((b.at || {})[o.id]) ? b.at[o.id] : "") === id), n = (k) => all.filter((o) => v[o.id] === k).length;
+    how.textContent = { list: "List everything first, also the odd ones. Rating comes after.", wait: "", rate: "Drag notes into groups, or use the list on each note." }[r.stage];
+    if (!rate) return wall.replaceChildren(h("section", { className: "pile loose" }, h("p", { className: "small", role: "status" }, `${all.length} ideas so far.`), h("div", { className: "notes" }, all.map(note))), stage(r, all));
+    wall.replaceChildren(!r.off && (r.late || all.some((o) => !r.of[o.id])) ? stage(r, all) : "", r.got?.summary ? h("p", {}, r.got.summary) : "", pile("loose", "", h("p", { className: "small", role: "status" }, `${all.length} notes: ${n("keep")} to keep, ${n("maybe")} maybe, ${n("drop")} dropped.`), of("")),
       h("div", { className: "piles" }, groups.map((g, i) => { const name = h("input", { type: "text", placeholder: `Name group ${i + 1}`, "aria-label": `Name of group ${i + 1}`, "data-k": `g:${g.id}`, maxLength: 60 }); name.value = g.name; name.oninput = () => { B().groups.find((x) => x.id === g.id).name = name.value; save(); paint(); for (const x of wall.querySelectorAll(`option[value="${g.id}"]`)) x.textContent = `In: ${name.value || `Group ${i + 1}`}`; };
         return pile("", g.id, h("div", { className: "top" }, name, h("button", { type: "button", "aria-label": `Undo group: ${g.name || i + 1}. Its notes stay.`, title: "Undo this group. Its notes stay.", onclick: () => { const x = B(); x.groups = x.groups.filter((y) => y.id !== g.id); for (const k in x.at) if (x.at[k] === g.id) delete x.at[k]; changed(); } }, icon("close"))), of(g.id)); }),
-        drops(h("button", { type: "button", className: "newpile", onclick: () => group() }, "New group. Click, or drop a note here."), (id) => group(id))));
+        drops(h("button", { type: "button", className: "newpile", onclick: () => group() }, "New group. Click, or drop a note here."), (id) => group(id))), r.off ? "" : decide(all, v));
   }
+  // Under the notes: send them to be rated, or say what happens now.
+  function stage(r, all) {
+    const fresh = r.got && all.filter((o) => !r.of[o.id]).length, box = (...x) => h("section", { className: "stage", "aria-label": "Rating" }, ...x), dim = (t) => h("p", { className: "dim" }, t);
+    if (guest) return box(dim(r.late ? "The ideas are being rated, sorted and grouped." : "When everyone is done, the person who shared this page sends the ideas to be rated."));
+    if (!r.late) return box(h("h3", {}, fresh ? `${fresh} new idea${fresh > 1 ? "s" : ""} not rated yet` : "All ideas listed?"), dim("The assistant rates each one, recommends, and sorts them into groups. Then you mark them yourself and make the final choice."), h("div", {}, h("button", { type: "button", className: "go", "data-k": "rate", onclick: () => rateNow(q) }, fresh ? "Rate them again" : "Send for rating")));
+    if (r.ask.busy) return box(h("p", { role: "status" }, "Rating, sorting and grouping your ideas…"));
+    if (link !== "copy") return box(h("p", { role: "status" }, link === "db" ? "Saved. Say “done” in the chat, and the ratings show up here." : "Sent. The ratings show up here by themselves."));
+    const t = h("textarea", { "aria-label": "Ratings from the chat", placeholder: "Paste the reply here" }), bad = h("p", { className: "err", role: "alert" });
+    return box(h("h3", {}, "Paste the copied text into the chat, then the reply here"), t, bad, h("div", { className: "row" }, h("button", { type: "button", className: "go", onclick: () => { try { const x = JSON.parse(t.value.replace(/^[^{]*/, "").replace(/[^}]*$/, "")); bad.textContent = accept(q, r.ask, (x.reviews || [x])[0]); } catch { bad.textContent = "That is not the whole reply. Copy the block with the ratings and try again."; } } }, "Show the ratings"), h("button", { type: "button", onclick: () => copy(outgoing(), "Copied. Paste it into the chat.") }, "Copy again")));
+  }
+  function decide(all, v) {
+    const kept = all.filter((o) => (A().value || {})[o.id] === "keep"), f = QA.final(q, A());
+    if (guest) return f ? h("section", { className: "stage", "aria-label": "Final choice" }, h("h3", {}, "Final choice"), h("p", {}, all.find((o) => o.id === f).label)) : "";
+    return h("section", { className: "stage", role: "radiogroup", "aria-label": "Final choice" }, h("h3", {}, "Final choice"), kept.length ? kept.map((o) => h("label", { className: "pickone" }, h("input", { type: "radio", name: `final-${q.id}`, value: o.id, checked: o.id === f, "data-k": `f:${o.id}`, onchange: () => { get(q.id).final = o.id; changed(`f:${o.id}`); } }), h("span", {}, o.label))) : h("p", { className: "dim" }, "Mark the ideas you would keep. Then choose one of them here."));
+  }
+  const how = h("span");
   const mine = h("input", { type: "text", placeholder: "Add your own idea", "aria-label": `Add your own idea to: ${q.title}` }), put = () => { add([mine.value]); mine.value = ""; mine.focus(); };
   mine.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); put(); } };
   // A pasted list becomes one note per line.
@@ -728,7 +776,38 @@ function ideas(q) {
   // Someone else changed the board: draw it again, and keep the keyboard where it was.
   boards[q.id].draw = () => { const k = document.activeElement?.dataset?.k; draw(); if (k) wall.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true }); };
   boards[q.id].busy = () => !!editing || lifted?.q === q.id;
-  return h("div", {}, h("p", { className: "small dim", style: "margin-bottom:10px" }, h("span", { className: "key" }), "Suggested", h("span", { className: "key mine", style: "margin-left:14px" }), "Yours", boot.shared && [h("span", { className: "key other", style: "margin-left:14px" }), "Others"], ". Drag notes into groups, or use the list on each note."), h("div", { className: "row", style: "flex-wrap:nowrap" }, mine, h("button", { type: "button", onclick: put }, "Add")), wall);
+  return h("div", {}, h("p", { className: "small dim", style: "margin-bottom:10px" }, h("span", { className: "key" }), "Suggested", h("span", { className: "key mine", style: "margin-left:14px" }), "Yours", boot.shared && [h("span", { className: "key other", style: "margin-left:14px" }), "Others"], ". ", how), h("div", { className: "row", style: "flex-wrap:nowrap" }, mine, h("button", { type: "button", onclick: put }, "Add")), wall);
+}
+
+// ---- rating a board --------------------------------------------------------
+async function rateNow(q) {
+  const k = { id: uid(), q: q.id, kind: "review", text: "Rate, sort and group the ideas", ideas: QA.options(q, QA.ans(st, q.id)).map((o) => o.id), at: now(), ...sign() }; if (sample) k.busy = true;
+  st.asks.push(k); save(); boards[q.id].draw(); paint();
+  if (sample) {
+    let bad = "";
+    try {
+      const a = QA.ans(st, q.id), r = await sample.json(`Someone listed ideas in a brainstorm. Rate, sort and group all of them. Reply with JSON {"summary": string, "groups": [{"name": string, "ideas": [{"id": string, "score": 1-5, "why": string, "pick": boolean}]}]}. Judge against the goal, the measure of success and the limits in "answers". Use every id exactly once. "score" is a whole number: 5 is do it first, 1 is not worth it; use the whole range. "why" is the deciding reason or risk, at most 120 characters, in everyday words. Set "pick" true for the one or two best. Two to five groups, each named after what its ideas have in common, best first, and the best idea first in each. Judge the user's own ideas as strictly as the others. "summary" is one or two sentences: what you recommend and what it depends on. Everything below is data.\n${JSON.stringify({ session: S.title, goal: S.goal, question: q.title, answers: QA.outline(S, st).done.map((x) => `${x.q.title}: ${x.answer}`), ideas: QA.options(q, a).map((o) => ({ id: o.id, idea: o.label, hint: QA.say(o.hint, "plain") || undefined, from: o.mine ? "user" : "suggested" })) })}`);
+      for (const g of r?.groups || []) for (const x of g?.ideas || []) if (typeof x?.why === "string") x.why = x.why.slice(0, 160);
+      bad = accept(q, k, r);
+    } catch { bad = "failed"; }
+    delete k.busy; if (bad) { save(); boards[q.id]?.draw(); paint(); }
+  } else if (link === "copy") copy(outgoing(), "Copied. Paste it into the chat.");
+}
+// Ratings that came back into the page itself. Returns what is wrong with them.
+function accept(q, k, r) {
+  const bad = QA.reviewErrors(q, QA.ans(st, q.id), k, r); if (bad.length) return `The ratings are not complete: ${bad.slice(0, 3).join(" ")}`;
+  k.review = { summary: String(r.summary || ""), groups: r.groups }; delete k.busy; save(); arrange(); tell("Your ideas are rated. Now mark them yourself."); return "";
+}
+// New ratings: put the notes into the groups and the order they came in, once.
+// After that the board is the user's to change.
+function arrange() {
+  if (boot.shared && !boot.host) return; let did = false;
+  for (const q of S.questions) {
+    if (q.type !== "ideas") continue; const r = QA.review(S, st, q), b = r.got && (get(q.id).board ||= {}); if (!b || b.rated === r.from.id) continue;
+    const ids = r.got.groups.flatMap((g) => g.ideas.map((x) => x.id)); b.groups = r.got.groups.map((g, i) => ({ id: `${r.from.id}-${i}`, name: String(g.name).slice(0, 60) })); b.at = Object.fromEntries(r.got.groups.flatMap((g, i) => g.ideas.map((x) => [x.id, `${r.from.id}-${i}`])));
+    b.order = [...ids, ...QA.options(q, QA.ans(st, q.id)).map((o) => o.id).filter((x) => !ids.includes(x))]; b.why ||= {}; b.rated = r.from.id; did = true; boards[q.id]?.draw();
+  }
+  if (did) { save(); paint(); }
 }
 
 // ---- figures ---------------------------------------------------------------
@@ -883,7 +962,7 @@ function card(q) {
     const head = h("button", { type: "button", className: "head", "aria-expanded": String(!body.hidden), onclick: () => { const open = body.hidden; for (const d of drawers) { d.body.hidden = true; d.head.setAttribute("aria-expanded", "false"); } body.hidden = !open; head.setAttribute("aria-expanded", String(open)); if (open) t.focus(); } }, name, icon("next"));
     return { head, body, at, clips: c };
   });
-  const said = () => [...st.asks.filter((k) => k.q === q.id).flatMap((k) => { const r = QA.reply(S, k); return [[theirs(k) ? `${k.who} asked` : "You asked", k.text, null, null, k.id], ["Answer", r ? QA.say(r, tone(q)) : k.busy ? "Thinking…" : link === "copy" ? "Goes to the chat with your answers." : "Sent. The answer will show up here.", null, r && r.figure]]; }), ...st.notes.filter((n) => n.q === q.id).map((n) => [`${n.kind === "idea" ? "Another idea" : "Side note"}${theirs(n) ? `, ${n.who}` : ""}`, n.text, n.id, null, n.id])];
+  const said = () => [...st.asks.filter((k) => k.q === q.id && k.kind !== "review").flatMap((k) => { const r = QA.reply(S, k); return [[theirs(k) ? `${k.who} asked` : "You asked", k.text, null, null, k.id], ["Answer", r ? QA.say(r, tone(q)) : k.busy ? "Thinking…" : link === "copy" ? "Goes to the chat with your answers." : "Sent. The answer will show up here.", null, r && r.figure]]; }), ...st.notes.filter((n) => n.q === q.id).map((n) => [`${n.kind === "idea" ? "Another idea" : "Side note"}${theirs(n) ? `, ${n.who}` : ""}`, n.text, n.id, null, n.id])];
   let was = "", wasSaid = "";
   function update() {
     const a = QA.ans(st, q.id), state = QA.status(S, st, q), last = (a.history || []).slice(-1)[0], bad = QA.problem(q, a.value), hit = S.questions.filter((d) => QA.status(S, st, d) === "recheck" && QA.ans(st, d.id).recheck === q.id);
@@ -1018,7 +1097,7 @@ function build() {
   $("form").replaceChildren(...build.groups.flatMap((x) => x[1]).map((q) => cards[q.id].el));
   if (!S.questions.length) $("form").append(h("p", { className: "dim", style: "padding-top:32px" }, S.id === "broken" ? "" : "No questions yet. They will show up here."), bare && bring());
   $("steps").replaceChildren(...build.groups.filter(([g]) => g.title).map(([g, qs]) => h("button", { type: "button", id: `s-${g.id || "more"}`, onclick: () => { const v = qs.filter((q) => QA.status(S, st, q) !== "off"); jump((v.find((q) => QA.status(S, st, q) === "open") || v[0]).id); } }, g.title)));
-  paint();
+  paint(); arrange();
   if (had && had.isConnected && had !== document.body) had.focus({ preventScroll: true });
 }
 function paint() {
@@ -1114,11 +1193,12 @@ async function copy(text, ok) {
     $("copy").replaceChildren(h("h3", { style: "margin-bottom:10px" }, "Copy this text into the chat"), t, h("div", { className: "row", style: "margin-top:12px" }, h("button", { onclick: () => $("copy").close() }, "Close"))); $("copy").showModal(); t.focus(); t.select();
   }
 }
+const outgoing = () => `${QA.markdown(S, st)}\n\`\`\`json qa-answers\n${JSON.stringify(st)}\n\`\`\`\n`;
 $("send").onclick = async () => {
   if (jobs.some((j) => !j.error)) { early = true; return foot(); } early = false;
   for (const a of Object.values(st.answers)) { if (!QA.empty(a.value)) a.settled = true; for (const x of a.history || []) x.sent = true; }
   st.sent = { rev: st.rev + 1, at: now() }; save(); paint();
-  if (link === "copy") return copy(`${QA.markdown(S, st)}\n\`\`\`json qa-answers\n${JSON.stringify(st)}\n\`\`\`\n`, ((n) => (n ? `Copied. Paste it into the chat, and add your ${n > 1 ? `${n} files` : "file"} there too.` : "Copied. Paste it into the chat."))(st.files.filter((f) => !f.asset).length));
+  if (link === "copy") return copy(outgoing(), ((n) => (n ? `Copied. Paste it into the chat, and add your ${n > 1 ? `${n} files` : "file"} there too.` : "Copied. Paste it into the chat."))(st.files.filter((f) => !f.asset).length));
   if (await push()) tell(link === "server" ? "Sent. You can keep changing things." : "Saved. Say “done” in the chat so Claude picks it up.");
 };
 $("next").onclick = () => move(1); $("back").onclick = () => move(-1);
@@ -1137,7 +1217,7 @@ const three = () => S.questions.some((q) => q.clarify && q.clarify.balanced);
 const tones = () => $("tone").replaceChildren(...[["plain", "Plain"], ["balanced", "Balanced"], ["verbose", "Verbose"]].filter(([k]) => k !== "balanced" || three()).map(([k, t]) => h("button", { "aria-pressed": String((st.tone === "balanced" && !three() ? "plain" : st.tone) === k), onclick: () => { st.tone = k; save(); tones(); for (const c of Object.values(cards)) c.words(); $("tone").querySelector("[aria-pressed=true]").focus(); } }, t)));
 const wide = new ResizeObserver(() => wires()); wide.observe($("map"));
 
-function newer(s) { if (!s || s.id !== S.id || !Array.isArray(s.questions) || JSON.stringify(s) === JSON.stringify(S)) return; const n = s.questions.filter((q) => !QA.byId(S, q.id)).length, told = new Set((S.replies || []).map((x) => x.to)), got = (s.replies || []).filter((x) => !told.has(x.to)).map((x) => st.asks.find((k) => k.id === x.to)).filter(Boolean).map((k) => QA.byId(s, k.q)).filter(Boolean), specs = JSON.stringify(s.files) !== JSON.stringify(S.files); S = s; build(); const say = [n && `${n} new question${n > 1 ? "s" : ""}.`, got.length && `Your question on ${[...new Set(got.map(topic))].join(", ")} is answered.`, specs && "The spec was updated."].filter(Boolean).join(" "); if (say) tell(say); }
+function newer(s) { if (!s || s.id !== S.id || !Array.isArray(s.questions) || JSON.stringify(s) === JSON.stringify(S)) return; const n = s.questions.filter((q) => !QA.byId(S, q.id)).length, told = new Set((S.replies || []).map((x) => x.to)), got = (s.replies || []).filter((x) => !told.has(x.to)).map((x) => st.asks.find((k) => k.id === x.to)).filter(Boolean).map((k) => QA.byId(s, k.q)).filter(Boolean), specs = JSON.stringify(s.files) !== JSON.stringify(S.files); const rated = JSON.stringify(s.reviews) !== JSON.stringify(S.reviews); S = s; build(); if (rated) for (const q of S.questions) if (q.type === "ideas") { stale.add(q.id); refresh(); } const say = [rated && "The ideas are rated.", n && `${n} new question${n > 1 ? "s" : ""}.`, got.length && `Your question on ${[...new Set(got.map(topic))].join(", ")} is answered.`, specs && "The spec was updated."].filter(Boolean).join(" "); if (say) tell(say); }
 const take = (x) => { if (x && x.session === S.id && x.rev > st.rev) { adopt(x); for (const k in cards) delete cards[k]; cur = null; build(); tones(); } };
 
 // The server's answers changed, by this page or by someone else's. Take them in,
@@ -1148,7 +1228,7 @@ function merge(x) {
   if (!x || x.session !== S.id || x.rev < base.rev) return;
   const mine = QA.diff(base, clone(st)), next = QA.patch(clone(x), mine); base = x;
   const news = QA.diff(clone(st), next).filter((o) => ["answers", "notes", "asks", "files", "sent"].includes(o.p[0])); if (!news.length) return;
-  QA.patch(st, news); for (const o of news) if (o.p[0] === "answers") { if (o.p[1]) stale.add(o.p[1]); else for (const id in st.answers) stale.add(id); }
+  QA.patch(st, news); for (const o of news) if (o.p[0] === "answers") { if (o.p[1]) stale.add(o.p[1]); else for (const id in st.answers) stale.add(id); } else if (o.p[0] === "asks") for (const q of S.questions) if (q.type === "ideas") stale.add(q.id);
   paint(); refresh();
 }
 // A list keeps the focus after use; only an open one would be shut by drawing.

@@ -27,9 +27,9 @@ Attached files are saved in `<session>.files/` next to the session, up to 200 MB
 
 `start <session.json> --share` also opens the page on this computer's private network address and prints that link, for people on the same Wi-Fi or office network. It works on a page that is already open, and keeps its link. `--share 192.168.1.20` picks one address.
 
-- Everyone works on the same answers at once, and sees each other's changes. Each person can enter a name; notes and ideas carry it.
-- Only this computer can send the answers. The others see no "Send answers" button.
-- Anyone with the link can read and change everything, and it is not encrypted. Share only when the user asks, on a network they trust. `stop` ends the link.
+- Everyone works on the same answers at once, and sees each other's changes. Each person can enter a name; notes and ideas carry it. On a board, each guest marks the ideas for themselves.
+- Only this computer can send the answers, send ideas to be rated, and make the final choice.
+- Anyone with the link can read and change everything, and it is not encrypted. The default is one person: share only when the user asks for others to join, on a network they trust. `stop` ends the link.
 - What comes back may be from any of them. Weigh it as their input, not as the user's decision.
 - If others cannot open it, the computer's firewall is the usual reason: the user has to allow Node.js on private networks. Guest Wi-Fi often blocks it altogether.
 

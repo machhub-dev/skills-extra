@@ -15,6 +15,7 @@ For what `SKILL.md` does not cover. Read the section you need.
   "groups": [{ "id": "basics", "title": "Basics", "about": "Optional line." }],
   "questions": [],
   "replies": [{ "to": "<ask id>", "plain": "…", "balanced": "…", "verbose": "…" }],
+  "reviews": [],
   "files": [{ "path": "spec/requirements.md", "file": "draft/requirements.md" }],
   "summary": { "text": "The decision in a sentence or two." }
 }
@@ -40,7 +41,7 @@ Every question has `id`, `type`, `title` and `clarify`. All should have a `topic
 | `date` | A calendar, or typed: `4 Mar 2027` | `min`, `max` as `2027-03-04` | `2027-03-04` |
 | `time` | Hours and minutes to tap, or typed: `9:30`, `2pm` | `min`, `max` as `09:30` | `09:30` |
 | `datetime` | Both | `min`, `max` as `2027-03-04T09:30` | `2027-03-04T09:30`, in the user's time zone, which the answers name |
-| `ideas` | A board of sticky notes: add, drag into named groups, mark keep, maybe or drop | `options` | `{"<idea id>": "keep"}`; groups, order and reasons are in `board` beside it |
+| `ideas` | A board of sticky notes: list ideas, get them rated by you, then mark keep, maybe or drop and choose one. See `brainstorm-board` | `options`, `review: false` to skip the rating | `{"<idea id>": "keep"}`; the choice is in `final`, groups and reasons in `board` |
 | `mockup` | Live previews side by side, at desktop, tablet and phone size | `options` with `html` or `file`; `css` or `cssFile` shared by all; `device` | option id |
 
 An option has `id` and `label`, and may have `hint` (text, or `plain` and `verbose`), `pros`, `cons`, `recommended` and, for `single` and `multi`, `figure`.

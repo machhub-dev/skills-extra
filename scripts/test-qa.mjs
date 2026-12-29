@@ -34,11 +34,12 @@ let dir, browser;
 before(async () => { dir = mkdtempSync(join(tmpdir(), "qa-")); browser = await chromium.launch(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}); });
 after(async () => { await browser.close(); rmSync(dir, { recursive: true, force: true }); });
 
-function session(name, sample) {
+function session(name, sample, change) {
   const at = join(dir, name); mkdirSync(at);
   cpSync(dirname(join(root, "skills", samples[sample])), at, { recursive: true });
-  const file = join(at, "session.json"); cpSync(join(root, "skills", samples[sample]), file); return file;
+  const file = join(at, "session.json"); cpSync(join(root, "skills", samples[sample]), file); if (change) { const s = JSON.parse(readFileSync(file, "utf8")); change(s); writeFileSync(file, JSON.stringify(s)); } return file;
 }
+const unrated = (s) => { s.questions.find((q) => q.id === "ideas").review = false; };
 async function open(url, { width = 1280, height = 900, init, ...more } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, ...more }), page = await ctx.newPage(), errors = []; page.setDefaultTimeout(8000);
   // The page must read well without its web fonts, and tests must not need the network.
@@ -146,7 +147,7 @@ test("the server refuses other sites and missing tokens", async () => {
 });
 
 test("copy and paste: the copied text restores the session elsewhere", async () => {
-  const s = session("copy", "ideas"), page = await open(file(qa("build", s).trim()), { init: () => { Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.copied = t; } } }); } });
+  const s = session("copy", "ideas", unrated), page = await open(file(qa("build", s).trim()), { init: () => { Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.copied = t; } } }); } });
   await page.locator("#q-problem").getByLabel(/shelf is empty/).check();
   const idea = await to(page, "ideas");
   await idea.getByRole("group", { name: /Set a minimum/ }).getByRole("button", { name: "Keep" }).click();
@@ -165,7 +166,7 @@ test("copy and paste: the copied text restores the session elsewhere", async () 
 });
 
 test("the board: notes are added, dragged into named groups, moved by list, marked with a reason, and reach the map and the spec", async () => {
-  const s = session("board", "ideas"), page = await open(file(qa("build", s).trim()), { height: 1400 }), x = await to(page, "ideas"), note = (n) => x.locator(".stick").filter({ hasText: n }), pile = (i) => x.locator(".piles .pile").nth(i), labels = (l) => l.locator(".stick > b").allInnerTexts();
+  const s = session("board", "ideas", unrated), page = await open(file(qa("build", s).trim()), { height: 1400 }), x = await to(page, "ideas"), note = (n) => x.locator(".stick").filter({ hasText: n }), pile = (i) => x.locator(".piles .pile").nth(i), labels = (l) => l.locator(".stick > b").allInnerTexts();
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("qa:fewer-stockouts")).answers.ideas);
   // Drop on "New group" makes one and waits for its name; more notes join, before or after another.
   await note("Scan a code").dragTo(x.locator(".newpile")); await page.keyboard.type("Better counts"); await note("Set a minimum").dragTo(pile(0).locator(".stick"), { targetPosition: { x: 20, y: 8 } });
@@ -192,7 +193,7 @@ test("the board: notes are added, dragged into named groups, moved by list, mark
 
 test("a shared page: several people on the network fill one board at once, and only this computer sends it", async (t) => {
   const lan = Object.values(networkInterfaces()).flat().find((x) => x.family === "IPv4" && !x.internal)?.address; if (!lan) return t.skip("this computer has no network address");
-  const s = session("shared", "ideas"), url = qa("start", s, "--port", "0").trim(), far = url.replace("127.0.0.1", lan), port = new URL(url).port;
+  const s = session("shared", "ideas", unrated), url = qa("start", s, "--port", "0").trim(), far = url.replace("127.0.0.1", lan), port = new URL(url).port;
   const code = (host, path, headers = {}, body) => new Promise((ok, no) => { const r = request({ host, port, path, headers, method: body ? "POST" : "GET" }, (x) => { x.resume(); ok(x.statusCode); }); r.on("error", no); r.end(body); });
   try {
     await assert.rejects(code(lan, "/"), /ECONNREFUSED/);
@@ -211,8 +212,7 @@ test("a shared page: several people on the network fill one board at once, and o
     // Someone else's change does not disturb what is being typed; it shows once the box is left.
     await note(x, "Scan a code").getByRole("button", { name: "Keep" }).click(); const why = note(x, "Scan a code").getByPlaceholder("Why? (optional)"); await why.focus(); await host.keyboard.type("The count ");
     await note(y, "Weekly walk").getByRole("combobox").selectOption("+"); await guest.keyboard.type("Look more often"); await note(y, "supplier fill").getByRole("button", { name: "Drop" }).click(); await eventually(async () => assert.match(await host.locator("#map").innerText(), /Look more often/));
-    await host.keyboard.type("is right"); assert.equal(await why.inputValue(), "The count is right"); assert.equal(await note(x, "supplier fill").getAttribute("data-v"), ""); await host.keyboard.press("Tab"); await eventually(async () => assert.equal(await note(x, "supplier fill").getAttribute("data-v"), "drop")); assert.equal(await why.inputValue(), "The count is right");
-    await eventually(async () => assert.equal(await note(y, "Scan a code").getByPlaceholder("Why? (optional)").inputValue(), "The count is right"));
+    await host.keyboard.type("is right"); assert.equal(await why.inputValue(), "The count is right"); assert.equal(await x.getByText("Ana: drop").count(), 0); await host.keyboard.press("Tab"); await note(x, "supplier fill").getByText("Ana: drop").waitFor(); assert.equal(await note(x, "supplier fill").getAttribute("data-v"), ""); assert.equal(await note(y, "supplier fill").getAttribute("data-v"), "drop"); assert.equal(await note(y, "Scan a code").getAttribute("data-v"), ""); assert.equal(await why.inputValue(), "The count is right");
     // An ordinary question follows too, and marking a board is not a change of mind.
     await (await to(guest, "problem")).getByLabel(/nobody finds it/).check(); await eventually(async () => assert.equal(await host.locator("#q-problem").getByLabel(/nobody finds it/).isChecked(), true)); assert.equal(await x.getByText(/^Changed from/).count(), 0);
     // A guest who drops off the network keeps working, and both sides' changes survive.
@@ -223,10 +223,47 @@ test("a shared page: several people on the network fill one board at once, and o
     // Junk that reaches the server changes nothing it should not.
     const post = (ops) => code(lan, `/api/answers${q}`, {}, JSON.stringify({ session: "fewer-stockouts", ops })); assert.equal(await post([{ p: ["__proto__", "x"], v: 1 }, { p: ["session"], v: "other" }, { p: ["answers", "gone", "value"], v: 1 }]), 200); assert.equal(await post([{ p: ["notes"], v: "none" }]), 400); assert.equal(await code(lan, `/api/answers${q}`, {}, "{"), 400);
     await host.locator("#send").click(); const got = await wait(s, 8);
-    for (const w of ["anyone with the link may have written", 'Weekly walk (no mark, group "Look more often", added by Ana)', "Label the shelves (no mark, added by Host)", "The count is right", "Ask the night shift (on: Which ideas are worth a closer look?) (from Ana)"]) assert.ok(got.includes(w), `${w}\n${got}`);
+    for (const w of ["anyone with the link may have written", 'Weekly walk (no mark, group "Look more often", added by Ana)', "Label the shelves (no mark, added by Host)", "The count is right", "Let the supplier fill the shelf (no mark). Ana: drop", "Ask the night shift (on: Which ideas are worth a closer look?) (from Ana)"]) assert.ok(got.includes(w), `${w}\n${got}`);
     await host.context().close(); await guest.context().close();
   } finally { qa("stop", s); }
   await eventually(() => assert.rejects(code(lan, "/"), /ECONNREFUSED/)); assert.match(fails("start", s, "--share", "203.0.113.9"), /not an address of this computer/);
+});
+
+// Ratings as an assistant would send them: every idea once, best first.
+const rating = (to, ids, best) => ({ to, summary: "Start small.", groups: [{ name: "Start now", ideas: [{ id: best, score: 5, why: "Free, and it shows within a week.", pick: true }] }, { name: "Later", ideas: ids.filter((i) => i !== best).map((id) => ({ id, score: 2, why: "Needs money first." })) }] });
+
+test("a board: list first, the assistant rates, sorts and groups, then the user marks and decides", async () => {
+  const s = session("rated", "ideas"), page = await open(qa("start", s, "--port", "0").trim(), { height: 1100 });
+  try {
+    await page.locator("#q-problem").getByLabel(/shelf is empty/).check(); const x = await to(page, "ideas"), note = (n) => x.locator(".stick").filter({ hasText: n }), own = x.getByPlaceholder("Add your own idea"), state = () => page.locator('#map [data-q="ideas"]');
+    // Listing: nothing to judge or group yet.
+    assert.equal(await x.getByRole("button", { name: "Keep" }).count(), 0); assert.equal(await x.locator("select").count(), 0); assert.equal(await x.getByRole("radiogroup").count(), 0); await own.fill("Colour the bins"); await page.keyboard.press("Enter"); await snap(page, "rate-1-list");
+    await x.getByRole("button", { name: "Send for rating" }).click(); await x.getByText(/show up here by themselves/).waitFor();
+    const got = await wait(s, 8), to1 = got.match(/request `(\w+)`/)[1], ids = [...got.matchAll(/^- `([\w-]+)` /gm)].map((m) => m[1]); assert.match(got, /waits for you to rate/); assert.match(got, /shelf is empty/); assert.match(got, /Colour the bins \(added by the user\)/); assert.equal(ids.length, 7); assert.match(await wait(s, 0), /Nothing new/);
+    const send = (r) => { const p = join(dirname(s), "r.json"); writeFileSync(p, JSON.stringify({ reviews: [r] })); return p; }, mine = ids.find((i) => i.startsWith("mine-"));
+    assert.match(fails("add", s, send(rating(to1, ids.slice(1), "kit"))), /is missing/); assert.match(fails("add", s, send(rating("zz", ids, "kit"))), /no board asked/); const high = rating(to1, ids, "kit"); high.groups[1].ideas[0].score = 9; assert.match(fails("add", s, send(high)), /1 to 5/);
+    // Something typed while the ratings come in stays.
+    await own.focus(); await page.keyboard.type("Half an id"); qa("add", s, send(rating(to1, ids, mine)));
+    const first = x.locator(".piles .pile").first(); await first.getByText("Colour the bins").waitFor(); assert.equal(await first.getByRole("textbox").first().inputValue(), "Start now"); await first.getByText("Rated 5 of 5").waitFor(); await first.getByText("Recommended").waitFor(); await x.getByText("Start small.").waitFor(); assert.equal(await own.inputValue(), "Half an id");
+    // Deciding: the user's marks are their own, and only a final choice settles it.
+    assert.equal(await x.locator('[aria-pressed="true"]').count(), 0); await x.getByText(/Mark the ideas you would keep/).waitFor(); await note("Scan a code").getByRole("button", { name: "Keep" }).click(); await note("Colour the bins").getByRole("button", { name: "Keep" }).click(); await note("supplier fill").getByRole("button", { name: "Drop" }).click();
+    assert.equal(await x.getAttribute("data-state"), "open"); const pick = x.getByRole("radiogroup", { name: "Final choice" }); assert.equal(await pick.getByRole("radio").count(), 2); await pick.getByLabel("Scan a code when you take a part").check(); assert.equal(await x.getAttribute("data-state"), "done"); await snap(page, "rate-2-decide");
+    // Dropping the choice opens it again; a moved note stays where the user put it.
+    await note("Scan a code").getByRole("button", { name: "Drop" }).click(); assert.equal(await x.getAttribute("data-state"), "open"); await note("Scan a code").getByRole("button", { name: "Keep" }).click(); await pick.getByLabel("Scan a code when you take a part").check(); await note("Share stock").getByRole("combobox").selectOption({ label: "In: Start now" });
+    await page.waitForTimeout(400); await page.reload(); await to(page, "ideas"); assert.equal(await first.locator(".stick").count(), 2);
+    // A late idea can be sent again.
+    await own.fill("Lend parts out"); await page.keyboard.press("Enter"); await x.getByText("1 new idea not rated yet").waitFor(); await note("Lend parts out").getByText("Not rated yet").waitFor(); await x.getByRole("button", { name: "Rate them again" }).click(); const again = await wait(s, 8), ids2 = [...again.matchAll(/^- `([\w-]+)` /gm)].map((m) => m[1]); assert.equal(ids2.length, 8); qa("add", s, send(rating(again.match(/request `(\w+)`/)[1], ids2, "scan"))); await first.getByText("Scan a code").waitFor(); assert.equal(await note("Lend parts out").getByText("Rated 2 of 5").count(), 1); assert.equal(await pick.getByLabel("Scan a code when you take a part").isChecked(), true);
+    await page.locator("#send").click(); assert.match(await wait(s, 8), /Final choice: Scan a code when you take a part; Keep:/); const f = await spec(page, "decisions/02-board.md"); await f.getByText(/5 of 5, recommended/).waitFor(); await page.done();
+  } finally { qa("stop", s); }
+});
+
+test("a board is rated inside a Claude artifact, or by pasting where there is no way back", async () => {
+  const s = session("rated2", "ideas"), url = file(qa("build", s).trim());
+  const page = await open(url, { init: () => { window.claude = { use: async (n) => (n === "sample" ? { json: async (t) => { window.asked = t; const ids = [...t.matchAll(/"id":"([\w-]+)","idea"/g)].map((m) => m[1]); return { summary: "S", groups: [{ name: "All", ideas: ids.map((id, i) => ({ id, score: i ? 2 : 5, why: "w".repeat(200), pick: !i })) }] }; } } : null) }; } });
+  let x = await to(page, "ideas"); await x.getByRole("button", { name: "Send for rating" }).click(); await x.getByText("Rated 5 of 5").waitFor(); assert.equal(await x.getByText("Rated 2 of 5").count(), 5); assert.match(await page.evaluate("window.asked"), /Choose the one idea/); await page.done();
+  const plain = await open(url, { width: 390, init: () => { Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.copied = t; } } }); } }); x = await to(plain, "ideas"); await x.getByRole("button", { name: "Send for rating" }).click(); const box = x.getByLabel("Ratings from the chat"); await box.waitFor();
+  const text = await plain.evaluate("window.copied"), id = text.match(/request `(\w+)`/)[1], ids = [...text.matchAll(/^- `([\w-]+)` /gm)].map((m) => m[1]); await box.fill("no"); await x.getByRole("button", { name: "Show the ratings" }).click(); await x.getByText(/not the whole reply/).waitFor();
+  await box.fill("Here:\n```json\n" + JSON.stringify({ reviews: [rating(id, ids, "kit")] }) + "\n```"); await x.getByRole("button", { name: "Show the ratings" }).click(); await x.locator(".piles .pile").first().getByText("Pack parts into kits").waitFor(); assert.ok(await plain.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await plain.done();
 });
 
 test("wait prints only what is new, so a long session stays cheap for the agent", async () => {
@@ -459,9 +496,9 @@ test("every question reads differently at each level, and a level without texts 
 
 test("the last question leads to the spec, and the same button leads back", async () => {
   const s = session("end", "ideas"), page = await open(file(qa("build", s).trim())), next = page.locator("#next");
-  await to(page, "limit"); assert.equal(await next.innerText(), "See the spec"); await next.click();
+  await to(page, "ideas"); assert.equal(await next.innerText(), "See the spec"); await next.click();
   await page.locator("#file").getByText("0 of 4 decided.").waitFor(); assert.equal(await next.innerText(), "Back to questions"); assert.equal(await page.locator("#back").isVisible(), false);
-  await next.click(); assert.ok(await page.locator("#q-limit").isVisible()); assert.equal(await next.innerText(), "See the spec"); await page.done();
+  await next.click(); assert.ok(await page.locator("#q-ideas").isVisible()); assert.equal(await next.innerText(), "See the spec"); await page.done();
 });
 
 test("theme: the button wins over an app that sets its own theme on the page, as Claude artifacts do", async () => {

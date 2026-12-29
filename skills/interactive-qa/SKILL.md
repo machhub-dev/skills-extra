@@ -79,7 +79,7 @@ A `figure` helps when the user would otherwise have to imagine something. Most s
 node <skill>/scripts/qa.mjs start .qa/<topic>/session.json
 ```
 
-It checks the file and prints a URL. Open all of it, with `?t=`, in the built-in browser, or give it to the user, with one line on what it is for. If other people on the same network should answer too, add `--share` and pass on the second link; see [platforms.md](references/platforms.md#sharing-it-on-the-network).
+It checks the file and prints a URL. Open all of it, with `?t=`, in the built-in browser, or give it to the user, with one line on what it is for. Assume one user. Only if they say that others should answer too, add `--share` and pass on the second link; see [platforms.md](references/platforms.md#sharing-it-on-the-network).
 
 ```bash
 node <skill>/scripts/qa.mjs wait .qa/<topic>/session.json
