@@ -67,7 +67,7 @@ body:not([data-view=sum]) #sum,body[data-view=sum] :is(#form,#side){display:none
 .flag{background:var(--soft);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 12px;margin-top:12px}
 .flag input{margin-top:6px}
 .clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px;margin-top:12px}.clips:empty{display:none}.clip{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--soft);font-size:14px;line-height:1.35}.clip .pre{display:grid;place-items:center;width:100%;height:110px;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--bg);color:var(--dim);overflow:hidden}.clip .pre :is(img,video){width:100%;height:100%;object-fit:contain}.clip .in{font-size:14px}
-.clip>div{padding:8px 10px;display:grid;gap:2px}.add{display:inline-flex;flex-wrap:wrap;align-items:center}.view:is(img,video){display:block;max-width:100%;max-height:70vh;border-radius:10px;margin:auto}@media(hover:none){.add .small{display:none}}body[data-drag] :is(.q:not([hidden])>div:first-child,#notes[open],#zoom[open] .panel){outline:2px dashed var(--acc);outline-offset:6px;border-radius:10px}
+.clip select{font:inherit;color:inherit;width:100%;min-height:34px;padding:4px 6px;margin:4px 0;border:1px solid var(--line);border-radius:8px;background:var(--field)}.dr .clips,.say .clips,.pop .clips{grid-template-columns:1fr 1fr;margin-top:8px}.dr .add,.pop .add{display:flex}.clip>div{padding:8px 10px;display:grid;gap:2px}.add{display:inline-flex;flex-wrap:wrap;align-items:center}.view:is(img,video){display:block;max-width:100%;max-height:70vh;border-radius:10px;margin:auto}@media(hover:none){.add .small{display:none}}body[data-drag] :is(.q:not([hidden])>div:first-child,#notes[open],#zoom[open] .panel){outline:2px dashed var(--acc);outline-offset:6px;border-radius:10px}
 .talk{margin-top:10px;display:grid;gap:8px}.talk .say{border-radius:10px;background:var(--soft);padding:9px 12px;font-size:15px;white-space:pre-line}
 .talk .say b{display:block;font-size:13px;color:var(--dim)}
 .idea{padding:12px 13px;border:1px solid var(--line);border-radius:10px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
@@ -108,7 +108,7 @@ dialog::backdrop{background:#0009}
 .panel{overflow:auto;display:flex;flex-direction:column;gap:14px;padding:2px}.panel label{font-size:14px;font-weight:500}.panel textarea{min-height:72px;margin-top:4px;font-size:15px}
 .pins{display:grid;gap:6px}.pins button{width:100%;height:auto;padding:9px 10px;text-align:left;display:flex;gap:10px;font-weight:400;line-height:1.4}.pins button>span:last-child{flex:1}
 .pin,.pins .n{min-height:0;width:28px;height:28px;padding:0;border-radius:50%;background:var(--go);color:#fff;font:500 13px/24px var(--mono);text-align:center;border:2px solid #fff;flex:none}.pin{position:absolute}.pin:hover{border-color:#fff;background:var(--go-press)}
-.pop{position:absolute;z-index:2;display:grid;gap:8px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 32px #12121433}.pop b{font-size:14px;line-height:1.35}.pop textarea{min-height:72px}.pop button{padding:0 14px}
+.pop{position:absolute;z-index:2;display:grid;gap:8px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 32px #12121433}.pop b{font-size:14px;line-height:1.35}.pop textarea{min-height:72px}.pop button{padding:0 14px}.pop :is(.link,.in,.pre){padding:0}.pop .link{padding-right:10px}:is(.dr,.say,.pop) .clip .pre{height:76px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:979px){.bar .steps{display:none}
 #zoom{width:100vw;max-width:none;height:100dvh;border:0;border-radius:0}.rev{display:block;overflow:auto}#stage{height:58dvh}.panel{overflow:visible;margin-top:12px}.keys{display:none}}
@@ -299,6 +299,16 @@ var QA = (() => {
     return (st.files || []).map((f) => { const n = safe(f.name), dot = n.lastIndexOf("."); let as = n; for (let i = 2; used.has(as.toLowerCase()); i++) as = dot > 0 ? `${n.slice(0, dot)}-${i}${n.slice(dot)}` : `${n}-${i}`; used.add(as.toLowerCase()); return { ...f, as }; });
   }
 
+  // The field a file was added in, in words: an option, a note, a comment on a part.
+  function field(s, st, f) {
+    const q = f.q && byId(s, f.q), a = q ? ans(st, q.id) : {}, short = (t) => `“${one(t).length > 80 ? `${one(t).slice(0, 80)}…` : one(t)}”`, L = [];
+    if (q && f.on) L.push(f.on === "other" ? "your own answer" : (options(q, a).find((o) => o.id === f.on) || { label: f.on }).label);
+    const n = f.to && st.notes.find((x) => x.id === f.to), k = f.to && st.asks.find((x) => x.id === f.to), p = f.to && (a.pins || []).find((x) => x.id === f.to);
+    if (n) L.push(`${n.kind === "idea" ? "the idea" : "the note"} ${short(n.text)}`); else if (k) L.push(`the question asked, ${short(k.text)}`); else if (p) L.push(`the comment on the part ${short(p.part)}`);
+    else if (f.field) L.push({ note: "a note not saved yet", idea: "an idea not saved yet", ask: "a question not asked yet", pin: "a comment not saved yet" }[f.field]);
+    return L.join(", ") || (q ? (q.type === "mockup" ? "all of the mockups" : "the answer") : "the whole session");
+  }
+
   function markdown(s, st) {
     const o = outline(s, st), L = [`# ${s.title}`, ""];
     const block = (name, items) => items.length && L.push(`## ${name}`, "", ...items, "");
@@ -314,7 +324,7 @@ var QA = (() => {
     const about = (n) => (n.q && byId(s, n.q) ? ` (on: ${byId(s, n.q).title})` : "");
     block("Other ideas", st.notes.filter((n) => n.kind === "idea").map((n) => `- ${one(n.text)}${about(n)}`));
     block("Side notes", st.notes.filter((n) => n.kind !== "idea").map((n) => `- ${one(n.text)}${about(n)}`));
-    block("Attachments", attached(st).map((f) => { const q = f.q && byId(s, f.q), m = q && f.on && (q.options || []).find((x) => x.id === f.on); return `- **${f.as}** (${one(f.type || "file")}, ${size(f.size)})${q ? ` (on: ${q.title}${m ? `, ${m.label}` : ""})` : ""}: ${f.where ? `\`${f.where}\`` : f.asset ? `asset \`${f.asset}\`` : "not included here; the user adds it to the chat"}`; }));
+    block("Attachments", attached(st).map((f) => { const q = f.q && byId(s, f.q); return `- **${f.as}** (${one(f.type || "file")}, ${size(f.size)})${` (on: ${q ? `${q.title}, ` : ""}${field(s, st, f)})`}: ${f.where ? `\`${f.where}\`` : f.asset ? `asset \`${f.asset}\`` : "not included here; the user adds it to the chat"}`; }));
     block("No longer needed", o.off.map(({ q, answer }) => `- ${q.title}: ${one(answer)}`));
     block("Waiting for an explanation", waiting(s, st).map((k) => `- \`${k.id}\` on \`${k.q}\`: ${one(k.text)}`));
     if (st.tz && s.questions.some((q) => ["time", "datetime"].includes(q.type))) L.push(`Times are in ${st.tz}.`, "");
@@ -327,7 +337,7 @@ var QA = (() => {
   // page, plus the files the agent wrote (session.files), which win on a path.
   function files(s, st) {
     const out = [], add = (path, L, more) => out.push({ path, text: Array.isArray(L) ? `${L.filter((x) => x !== false && x != null).join("\n").replace(/\n{3,}/g, "\n\n").trim()}\n` : L, ...more });
-    const atts = attached(st), link = (f, up) => `- [${f.as}](${up}attachments/${f.as})`, put = (f) => add(`attachments/${f.as}`, "", { att: f });
+    const atts = attached(st), link = (f, up) => `- [${f.as}](${up}attachments/${f.as}): ${field(s, st, f)}`, put = (f) => add(`attachments/${f.as}`, "", { att: f });
     const slug = (t, or) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || or, name = (q) => q.topic || q.title, cell = (t) => one(t).replace(/\|/g, "\\|");
     const live = s.questions.filter((q) => visible(s, st, q)), named = (s.groups || []).length, all = [...(s.groups || []), { title: named ? "More" : "Decisions" }];
     const groups = all.map((g) => [g, live.filter((q) => (g.id ? q.group === g.id : !q.group))]).filter((x) => x[1].length), at = {}, row = [];
@@ -444,7 +454,7 @@ var QA = (() => {
     if (s.questions.filter((q) => !q.showIf).length > 12) W.push("More than 12 questions show at once. Ask fewer, or open them with showIf.");
     return { errors: E, warnings: W };
   }
-  return { TYPES, TONES, PICK, arr, same, key, fresh, ans, byId, options, empty, readWhen, when, iso, problem, visible, deps, status, label, say, tree, outline, remarks, markdown, files, attached, safe, size, MAX, reply, waiting, check };
+  return { TYPES, TONES, PICK, arr, same, key, fresh, ans, byId, options, empty, readWhen, when, iso, problem, visible, deps, status, label, say, tree, outline, remarks, markdown, files, attached, field, safe, size, MAX, reply, waiting, check };
 })();
 </script>
 <script>
@@ -457,6 +467,8 @@ const h = (tag, p = {}, ...kids) => {
   e.append(...kids.flat(Infinity).filter((x) => x != null && x !== false && x !== ""));
   return e;
 };
+// Fields a file can be added to, and an element that is one.
+const fieldOf = new WeakMap(), zone = (at, ...a) => { const e = h(...a); fieldOf.set(e, at); return e; };
 let S, st, boot, link = "copy", active = null, paths = true, sample = null, timer = 0, bridge = null, trouble = "";
 const cards = {}, seen = {};
 
@@ -529,8 +541,9 @@ function field(q, redraw) {
   const row = (id, title, tip, o = {}) => {
     const i = h("input", { type: multi ? "checkbox" : "radio", name, value: id, checked: has(id) });
     i.onchange = () => { const v = id === "other" ? { other: other.value } : id; set(q, multi ? [...QA.arr(a().value).filter((x) => QA.key(x) !== id), ...(i.checked ? [v] : [])] : v); other.hidden = !has("other"); if (id === "other" && i.checked) other.focus(); };
-    return h("label", { className: "opt" }, i, h("div", {}, h("span", {}, title), o.recommended && h("span", { className: "tag" }, "Suggested"), tip && h("div", { className: "small dim", "data-tip": id }, tip), QA.arr(o.pros).map((p) => h("div", { className: "pc" }, `+ ${p}`)), QA.arr(o.cons).map((p) => h("div", { className: "pc dim" }, `− ${p}`)), figure(o.figure, tone(q))));
+    return zone({ q: q.id, on: id }, "label", { className: "opt" }, i, h("div", {}, h("span", {}, title), o.recommended && h("span", { className: "tag" }, "Suggested"), tip && h("div", { className: "small dim", "data-tip": id }, tip), QA.arr(o.pros).map((p) => h("div", { className: "pc" }, `+ ${p}`)), QA.arr(o.cons).map((p) => h("div", { className: "pc dim" }, `− ${p}`)), figure(o.figure, tone(q))));
   };
+  fieldOf.set(other, { q: q.id, on: "other" });
   other.oninput = () => set(q, multi ? [...QA.arr(a().value).filter((x) => QA.key(x) !== "other"), { other: other.value }] : { other: other.value });
   const box = h("div", { className: "opts", role: multi ? "group" : "radiogroup", "aria-labelledby": by }, q.options.map((o) => row(o.id, o.label, QA.say(o.hint, tone(q)), o)), q.other !== false && row("other", "Something else"));
   return h("div", {}, multi && h("p", { className: "small dim", style: "margin-bottom:8px" }, q.min || q.max ? `Pick ${q.min && q.max ? `${q.min} to ${q.max}` : q.min ? `at least ${q.min}` : `up to ${q.max}`}.` : "Pick any that fit."), box, other);
@@ -661,7 +674,7 @@ function mocks(q, redraw) {
   const a = QA.ans(st, q.id); seen[q.id] ||= {}; seen[q.id].d ||= q.device || "desktop"; const [w, t] = SIZES[seen[q.id].d];
   return h("div", {}, h("div", { className: "row" }, sizes(q, redraw), h("span", { className: "small dim" }, "Open one to click on a part and comment on it.")),
     h("div", { className: "mocks" }, q.options.map((o, i) => { const on = a.value === o.id, n = pinsOf(q, o).length, f = frame(o, [w, t], q.css), shot = h("button", { type: "button", className: "shot", "aria-label": `Open ${o.label}`, onclick: () => review(q, i, redraw) }, f); fit(shot, f, w, t);
-      return h("div", { className: `mock${on ? " on" : ""}` }, shot, h("div", { className: "txt" }, h("div", {}, h("b", {}, o.label), o.recommended && h("span", { className: "tag" }, "Suggested")), h("div", { className: "small dim" }, QA.say(o.hint, tone(q))), QA.arr(o.pros).map((p) => h("div", { className: "pc" }, `+ ${p}`)), QA.arr(o.cons).map((p) => h("div", { className: "pc dim" }, `− ${p}`))),
+      return zone({ q: q.id, on: o.id }, "div", { className: `mock${on ? " on" : ""}` }, shot, h("div", { className: "txt" }, h("div", {}, h("b", {}, o.label), o.recommended && h("span", { className: "tag" }, "Suggested")), h("div", { className: "small dim" }, QA.say(o.hint, tone(q))), QA.arr(o.pros).map((p) => h("div", { className: "pc" }, `+ ${p}`)), QA.arr(o.cons).map((p) => h("div", { className: "pc dim" }, `− ${p}`))),
         h("div", { className: "acts2" }, h("button", { type: "button", onclick: () => review(q, i, redraw) }, n ? `${n} part${n > 1 ? "s" : ""} commented` : "Comment on parts"), remark(q, o, "input", { type: "text", placeholder: "Comment on the whole screen" }), h("button", { type: "button", className: on ? "go" : "", "aria-pressed": String(on), onclick: () => { set(q, o.id); redraw(); } }, on ? "Chosen" : "Choose this"))); })),
     h("p", { className: "small dim", style: "margin:14px 0 4px" }, "Comment on all of them"), remark(q, null, "textarea", { placeholder: "For example: the list from the second with the colours of the first" }));
 }
@@ -669,23 +682,29 @@ function mocks(q, redraw) {
 function review(q, i, redraw) {
   const d = $("zoom"), o = q.options[i], [w, t] = SIZES[seen[q.id].d], f = frame(o, [w, t], q.css, true), f2 = () => f.contentWindow;
   const layer = h("div"), sheet = h("div", { id: "sheet" }, f, layer), stage = h("div", { id: "stage" }, sheet), list = h("ol", { className: "pins" }), pick = h("button", { type: "button" });
+  const mineClips = clips({ q: q.id, on: o.id }), allClips = clips({ q: q.id });
   let s = 1, tall = t, grew = 0, rects = {}, draft = null, alive = false;
   const again = (k = i) => { keepDraft(); review(q, k, redraw); };
   const tellFrame = (m) => f2()?.postMessage(m, "*"), sync = () => tellFrame({ pins: pinsOf(q, o).filter((p) => p.path).map(({ id, path, is }) => ({ id, path, is })) });
   const spot = (p) => (p.path ? rects[p.id] : p.d === seen[q.id].d ? [p.x * w, p.y * tall, 0, 0] : null);
-  function keepDraft() {
-    if (!draft) return; const x = draft, v = x.box.value.trim(); draft = null; x.pop.remove(); tellFrame({ mark: null });
-    if (v && x.pin) x.pin.text = v; else if (v) (get(q.id).pins ||= []).push({ id: uid(), o: o.id, d: seen[q.id].d, ...x.on, text: v, at: now() });
+  const draftAt = (x) => (x.pin ? { q: q.id, on: o.id, to: x.pin.id } : { q: q.id, on: o.id, field: "pin" });
+  review.at = () => (draft ? draftAt(draft) : { q: q.id, on: o.id });
+  // Leaving a comment saves it. With drop, its text and new files go.
+  const cancel = () => { if (!draft.pin) filesAt(draftAt(draft)).forEach(detach); keepDraft(true); };
+  function keepDraft(drop) {
+    if (!draft) return; const x = draft, own = !x.pin && !drop && filesAt({ q: q.id, on: o.id, field: "pin" }).length, v = drop ? "" : x.box.value.trim() || (own ? "(See the attachment)" : ""), id = uid(); draft = null; dialogClips = [mineClips, allClips]; x.pop.remove(); tellFrame({ mark: null });
+    if (v && x.pin) x.pin.text = v; else if (v) (get(q.id).pins ||= []).push({ id, o: o.id, d: seen[q.id].d, ...x.on, text: v, at: now() });
+    if (v && !x.pin) claim({ q: q.id, on: o.id, field: "pin" }, id);
     if (v) { save(); paint(); } draw(); sync();
   }
   function open(on, r, pin) {
-    const old = draft && on.wider ? draft.box.value : ""; if (old) draft.box.value = ""; keepDraft();
+    const old = draft && on.wider ? draft.box.value : ""; keepDraft(!!(draft && on.wider));
     const box = h("textarea", { placeholder: "What doesn't fit here?", "aria-label": `Comment on: ${on.part}`, value: pin ? pin.text : old });
-    const shut = () => { draft.box.value = ""; keepDraft(); };
-    const pop = h("div", { className: "pop", role: "group", "aria-label": "Comment on a part" }, h("b", {}, on.part), box, h("div", { className: "row" }, h("button", { type: "button", className: "go", onclick: keepDraft }, "Save"),
-      pin ? h("button", { type: "button", onclick: () => { const a = get(q.id); a.pins = a.pins.filter((x) => x !== pin); save(); shut(); paint(); } }, "Remove") : h("button", { type: "button", onclick: shut }, "Cancel"),
+    const at = pin ? { q: q.id, on: o.id, to: pin.id } : { q: q.id, on: o.id, field: "pin" }, c = clips(at);
+    const pop = h("div", { className: "pop", role: "group", "aria-label": "Comment on a part" }, h("b", {}, on.part), box, c.add, c.el, h("div", { className: "row" }, h("button", { type: "button", className: "go", onclick: () => keepDraft() }, "Save"),
+      pin ? h("button", { type: "button", onclick: () => { const a = get(q.id); a.pins = a.pins.filter((x) => x !== pin); filesAt(at).forEach(detach); save(); keepDraft(true); paint(); } }, "Remove") : h("button", { type: "button", onclick: cancel }, "Cancel"),
       !pin && on.more && h("button", { type: "button", className: "link", onclick: () => tellFrame({ wider: true }) }, "Select more around it")));
-    const { more, wider, ...rest } = on; draft = { box, pop, pin, on: rest }; sheet.append(pop);
+    const { more, wider, ...rest } = on; draft = { box, pop, pin, on: rest }; fieldOf.set(pop, at); dialogClips = [mineClips, allClips, c]; sheet.append(pop);
     const wide = Math.min(320, stage.clientWidth - 16), [x, y, , k] = r || [0, 0, 0, 0];
     pop.style.width = `${wide}px`; pop.style.left = `${Math.max(4, Math.min(x * s, Math.max(sheet.clientWidth, wide + 8) - wide - 4))}px`; pop.style.top = `${Math.min(y * s + k * s + 10, stage.scrollTop + Math.max(8, stage.clientHeight - pop.offsetHeight - 8))}px`;
     if (pin) tellFrame({ mark: pin.path ? { path: pin.path, is: pin.is } : null });
@@ -694,7 +713,7 @@ function review(q, i, redraw) {
   const edit = (p) => { if (p.d !== seen[q.id].d && !spot(p)) { seen[q.id].d = p.d; again(); return; } const r = spot(p); if (r) stage.scrollTop = Math.max(0, r[1] * s - 60); open(p, r, p); };
   function draw() {
     const mine = pinsOf(q, o), used = {}; pick.className = QA.ans(st, q.id).value === o.id ? "go" : ""; pick.textContent = pick.className ? "Chosen" : "Choose this"; pick.setAttribute("aria-pressed", String(!!pick.className));
-    list.replaceChildren(...mine.map((p, n) => h("li", {}, h("button", { type: "button", onclick: () => edit(p) }, h("span", { className: "n" }, n + 1), h("span", {}, h("span", { className: "small dim" }, p.part, !spot(p) && p.d !== seen[q.id].d && ` (${p.d} size)`), h("br"), p.text)))));
+    list.replaceChildren(...mine.map((p, n) => h("li", {}, h("button", { type: "button", onclick: () => edit(p) }, h("span", { className: "n" }, n + 1), h("span", {}, h("span", { className: "small dim" }, p.part, !spot(p) && p.d !== seen[q.id].d && ` (${p.d} size)`), h("br"), p.text, ((n) => n > 0 && h("span", { className: "small dim" }, ` (${n} file${n > 1 ? "s" : ""})`))(filesAt({ q: q.id, on: o.id, to: p.id }).length))))));
     layer.replaceChildren(...mine.map((p, n) => { const r = spot(p); if (!r) return ""; const x = Math.min(sheet.clientWidth - 28, Math.max(0, (r[0] + r[2]) * s - 14)), y = Math.max(0, r[1] * s - 14), k = `${Math.round(x)},${Math.round(y)}`, c = used[k] = (used[k] || 0) + 1; return h("button", { type: "button", className: "pin", title: p.text, "aria-label": `Comment ${n + 1} on ${p.part}`, style: `left:${Math.max(0, x - (c - 1) * 30)}px;top:${y}px`, onclick: () => edit(p) }, n + 1); }).filter(Boolean));
   }
   const place = () => { if (!stage.clientWidth) return; s = Math.max(.5, Math.min(1, stage.clientWidth / w)); f.style.height = `${tall}px`; f.style.transform = `scale(${s})`; sheet.style.width = `${w * s}px`; sheet.style.height = `${tall * s}px`; draw(); };
@@ -707,16 +726,17 @@ function review(q, i, redraw) {
     if (m.pick) { const { path, is, part, rect, more, wider } = m.pick; open({ path: String(path), is: String(is), part: String(part), more, wider }, rect); }
     if (Array.isArray(m.files)) receive(m.files.filter((x) => x instanceof File));
     if (m.look) { stage.scrollTop = Math.max(0, m.look[1] * s - 80); said.textContent = m.part; }
-    if (m.esc) { if (draft) { draft.box.value = ""; keepDraft(); } else d.close(); }
+    if (m.esc) { if (draft) cancel(); else d.close(); }
   };
   const said = h("span", { className: "sr", role: "status" });
   review.off?.(); addEventListener("message", hear); const ro = new ResizeObserver(place); ro.observe(stage); review.off = () => { removeEventListener("message", hear); ro.disconnect(); };
   f.onload = () => { sync(); setTimeout(() => { cover.hidden = alive; }, 1200); };
-  pick.onclick = () => { set(q, o.id); draw(); }; d.dataset.o = o.id; const pinned = dialogClips = clips(q.id, o.id);
+  pick.onclick = () => { set(q, o.id); draw(); };
   d.replaceChildren(h("div", { className: "row top" }, h("div", { className: "seg", role: "group", "aria-label": "Mockup" }, q.options.map((x, k) => h("button", { type: "button", "aria-pressed": String(k === i), onclick: () => again(k) }, x.label))), sizes(q, again), h("button", { type: "button", className: "done", onclick: () => d.close() }, "Done")),
-    h("div", { className: "rev" }, stage, h("div", { className: "panel" }, h("p", {}, h("b", {}, "Click any part to comment on it."), h("span", { className: "small dim keys" }, " Or use the arrow keys and Enter.")), said, list, h("label", {}, "This whole screen", remark(q, o, "textarea", { placeholder: "What works, what doesn't" })), h("label", {}, "All of them", remark(q, null, "textarea", { placeholder: "What to combine, or what is missing" })), h("div", {}, pinned.add, pinned.el), pick)));
-  d.oncancel = (e) => { if (draft) { e.preventDefault(); draft.box.value = ""; keepDraft(); } };
-  d.onclose = () => { dialogClips = null; keepDraft(); review.off(); d.replaceChildren(); redraw(); };
+    h("div", { className: "rev" }, stage, h("div", { className: "panel" }, h("p", {}, h("b", {}, "Click any part to comment on it."), h("span", { className: "small dim keys" }, " Or use the arrow keys and Enter.")), said, list, h("label", {}, "This whole screen", remark(q, o, "textarea", { placeholder: "What works, what doesn't" })), h("div", {}, mineClips.add, mineClips.el), zone({ q: q.id }, "div", {}, h("label", {}, "All of them", remark(q, null, "textarea", { placeholder: "What to combine, or what is missing" })), h("div", {}, allClips.add, allClips.el)), pick)));
+  dialogClips = [mineClips, allClips];
+  d.oncancel = (e) => { if (draft) { e.preventDefault(); cancel(); } };
+  d.onclose = () => { keepDraft(); dialogClips = []; review.off(); d.replaceChildren(); redraw(); };
   if (!d.open) d.showModal(); place();
 }
 
@@ -731,24 +751,25 @@ function card(q) {
   const shift = (d) => { (seen[q.id] ||= {}).tone = next(d) || tone(q); words(); draw(); update(); };
   const b = (t, f) => h("button", { type: "button", className: "link", onclick: f }, t);
   const simpler = b("Simpler", () => shift(-1)), deeper = b("More detail", () => shift(1)), park = b("", () => { enter(q.id); const a = get(q.id); a.parked = !a.parked; save(); paint(); });
-  const pins = clips(q.id); tools.append(simpler, deeper, park, pins.add);
+  const pins = clips({ q: q.id }, q); tools.append(simpler, deeper, park, pins.add);
   // The sidebar: one drawer each for asking, noting and suggesting, then what was said.
-  const note = (kind) => (text) => { st.notes.push({ id: uid(), kind, text, q: q.id, at: now() }); save(); paint(); };
+  const note = (kind) => (text) => { const id = uid(); st.notes.push({ id, kind, text, q: q.id, at: now() }); claim({ q: q.id, field: kind }, id); save(); paint(); };
   const drawers = [["Ask about this", "What is unclear?", "Ask", (v) => ask(q, v)], ["Add a note", "Side note on this question", "Save note", note("note")], ["Another idea", "An alternative worth keeping in view", "Save idea", note("idea")]].map(([name, ph, go, f], i) => {
-    const t = h("textarea", { placeholder: ph, "aria-label": `${name}: ${q.title}` }), body = h("div", { className: "drawer", hidden: i > 0 || !matchMedia("(min-width:900px)").matches }, t, h("button", { type: "button", onclick: () => { const v = t.value.trim(); if (!v) return t.focus(); t.value = ""; f(v); } }, go));
+    const at = { q: q.id, field: ["ask", "note", "idea"][i] }, c = clips(at);
+    const t = h("textarea", { placeholder: ph, "aria-label": `${name}: ${q.title}` }), body = h("div", { className: "drawer", hidden: i > 0 || !matchMedia("(min-width:900px)").matches }, t, c.add, c.el, h("button", { type: "button", onclick: () => { const v = t.value.trim() || (i && filesAt(at).length ? "(See the attachment)" : ""); if (!v) return t.focus(); t.value = ""; f(v); } }, go));
     const head = h("button", { type: "button", className: "head", "aria-expanded": String(!body.hidden), onclick: () => { const open = body.hidden; for (const d of drawers) { d.body.hidden = true; d.head.setAttribute("aria-expanded", "false"); } body.hidden = !open; head.setAttribute("aria-expanded", String(open)); if (open) t.focus(); } }, name, icon("next"));
-    return { head, body };
+    return { head, body, at, clips: c };
   });
-  const said = () => [...st.asks.filter((k) => k.q === q.id).flatMap((k) => { const r = QA.reply(S, k); return [["You asked", k.text], ["Answer", r ? QA.say(r, tone(q)) : k.busy ? "Thinking…" : link === "copy" ? "Goes to the chat with your answers." : "Sent. The answer will show up here.", null, r && r.figure]]; }), ...st.notes.filter((n) => n.q === q.id).map((n) => [n.kind === "idea" ? "Another idea" : "Side note", n.text, n.id])];
+  const said = () => [...st.asks.filter((k) => k.q === q.id).flatMap((k) => { const r = QA.reply(S, k); return [["You asked", k.text, null, null, k.id], ["Answer", r ? QA.say(r, tone(q)) : k.busy ? "Thinking…" : link === "copy" ? "Goes to the chat with your answers." : "Sent. The answer will show up here.", null, r && r.figure]]; }), ...st.notes.filter((n) => n.q === q.id).map((n) => [n.kind === "idea" ? "Another idea" : "Side note", n.text, n.id, null, n.id])];
   let was = "", wasSaid = "";
   function update() {
     const a = QA.ans(st, q.id), state = QA.status(S, st, q), last = (a.history || []).slice(-1)[0], bad = QA.problem(q, a.value), hit = S.questions.filter((d) => QA.status(S, st, d) === "recheck" && QA.ans(st, d.id).recheck === q.id);
-    el.dataset.state = state; pins.update();
+    el.dataset.state = state; pins.update(); for (const d of drawers) d.clips.update();
     simpler.hidden = !next(-1); deeper.hidden = !next(1);
     park.textContent = a.parked ? "Decide it now" : "Not sure yet"; park.setAttribute("aria-pressed", String(!!a.parked)); slot.style.opacity = a.parked ? ".55" : "";
     // Redraw the changing parts only when they differ, so typing keeps its focus.
-    const list = said(), sigSaid = JSON.stringify(list);
-    if (sigSaid !== wasSaid) { wasSaid = sigSaid; talk.replaceChildren(...list.map(([who, t, id, f]) => h("div", { className: "say" }, h("b", {}, who), t, figure(f, tone(q)), id && h("div", {}, b("Remove", () => { st.notes = st.notes.filter((n) => n.id !== id); save(); paint(); }))))); }
+    const list = said(), sigSaid = JSON.stringify([list, link, st.files.concat(jobs).filter((f) => f.q === q.id && f.to)]);
+    if (sigSaid !== wasSaid) { wasSaid = sigSaid; talk.replaceChildren(...list.map(([who, t, id, f, to]) => h("div", { className: "say" }, h("b", {}, who), t, figure(f, tone(q)), to && filesAt({ q: q.id, to }).length > 0 && clips({ q: q.id, to }).el, id && h("div", {}, b(who === "Side note" ? "Remove note" : "Remove idea", () => { filesAt({ q: q.id, to: id }).forEach(detach); st.notes = st.notes.filter((n) => n.id !== id); save(); paint(); }))))); }
     const sig = JSON.stringify([bad, a.recheck, last && last.at, a.history && a.history.length, hit.map((d) => d.id)]);
     if (sig === was) return; was = sig;
     const kids = [];
@@ -759,22 +780,27 @@ function card(q) {
     live.replaceChildren(...kids);
   }
   el.append(h("div", {}, eye, h("h2", { id: `t-${q.id}`, tabIndex: -1 }, q.title, q.optional && h("span", { className: "small dim", style: "font-weight:400;letter-spacing:0" }, " (optional)")), about, why, pic, slot, live, pins.el, tools),
-    h("aside", { className: "qside", "aria-label": "About this question" }, drawers.map((d) => h("div", { className: "dr" }, d.head, d.body)), talk));
+    h("aside", { className: "qside", "aria-label": "About this question" }, drawers.map((d) => zone(d.at, "div", { className: "dr" }, d.head, d.body)), talk));
   el.addEventListener("focusin", () => enter(q.id));
   words(); draw(); update();
   return { el, eye, about, update, redraw: () => { words(); draw(); wasSaid = ""; update(); }, words: () => { delete (seen[q.id] || {}).tone; words(); draw(); update(); }, def: JSON.stringify(q) };
 }
 
 // ---- attachments -----------------------------------------------------------
-// Pasted, dropped or chosen. They belong to a question, a mockup in it, or the
-// whole session. The bytes go to the chat's computer or the artifact's storage;
+// Pasted, dropped or chosen. Each belongs to the field it was added in: q is the
+// question, on an option or mockup, field a box not saved yet (ask, note, idea,
+// pin), to the note, ask or comment that box became. With none, the whole session. The bytes go to the chat's computer or the artifact's storage;
 // with neither, they stay in this tab and the user hands them over.
 const held = {}, jobs = [];
-let assets = null, assetsKnown = Promise.resolve(), dialogClips = null;
+let assets = null, assetsKnown = Promise.resolve(), dialogClips = [];
 ICON.clip = '<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>';
 const token = () => new URLSearchParams(location.search).get("t") || "", kindOf = (f) => (f.type || "").split("/")[0];
 const stored = (f) => (f.asset ? `/_blob/${encodeURIComponent(f.asset)}` : f.server && link === "server" ? `/api/files/${f.id}?t=${token()}` : "");
 const src = (f) => held[f.id]?.url || stored(f);
+const inField = (f, at) => ["q", "on", "field", "to"].every((k) => (f[k] || "") === (at[k] || ""));
+const filesAt = (at) => st.files.concat(jobs.filter((j) => !j.error)).filter((f) => inField(f, at));
+// A box was saved: what was attached to it now belongs to what it became.
+const claim = (at, to) => { for (const f of filesAt(at)) { f.to = to; delete f.field; } };
 async function put(f, file) {
   if (boot.server) { if (file.size > QA.MAX.server * 1048576) throw `is over ${QA.MAX.server} MB.`; const r = await fetch(`/api/files/${f.id}?t=${token()}&name=${encodeURIComponent(QA.safe(f.name))}`, { method: "POST", body: file }).catch(() => null); if (!r || !r.ok) throw "could not be saved. Is the chat still running?"; return { server: true }; }
   await assetsKnown; if (!assets) return {};
@@ -786,13 +812,14 @@ async function attach(list, at) {
     const pasted = /^image\.\w+$/.test(file.name || "image.png"), n = st.files.concat(jobs).filter((x) => /^Pasted image/.test(x.name)).length + 1;
     const f = { id: uid(), name: pasted ? `Pasted image ${n}.${(file.type.split("/")[1] || "png").replace("jpeg", "jpg")}` : file.name, type: file.type, size: file.size, ...at, at: now() }, job = { ...f };
     jobs.push(job); paint();
-    try { Object.assign(f, await put(f, file)); if (!jobs.includes(job)) return forget(f); held[f.id] = { url: URL.createObjectURL(file), file }; st.files.push(f); save(); jobs.splice(jobs.indexOf(job), 1); } catch (e) { job.error = `${f.name} ${typeof e === "string" ? e : "could not be read."}`; }
+    try { Object.assign(f, await put(f, file)); if (!jobs.includes(job)) return forget(f); for (const k of ["on", "field", "to"]) f[k] = job[k]; held[f.id] = { url: URL.createObjectURL(file), file }; st.files.push(f); save(); jobs.splice(jobs.indexOf(job), 1); } catch (e) { job.error = `${f.name} ${typeof e === "string" ? e : "could not be read."}`; }
     paint(); return !job.error;
   }));
   return done.every(Boolean);
 }
 const forget = (f) => { if (f.asset) assets?.delete(f.asset).catch(() => {}); else if (f.server) fetch(stored(f), { method: "DELETE" }).catch(() => {}); };
 function detach(f) {
+  if (jobs.includes(f)) { jobs.splice(jobs.indexOf(f), 1); return paint(); }
   st.files = st.files.filter((x) => x.id !== f.id); if (held[f.id]) { URL.revokeObjectURL(held[f.id].url); delete held[f.id]; }
   forget(f); save(); paint();
 }
@@ -803,40 +830,47 @@ function preview(f, big) {
   e.onerror = () => { if (e.src.startsWith("blob:") && stored(f)) e.src = stored(f); else e.replaceWith(sign()); }; e.src = src(f); return e;
 }
 function look(f) { $("copy").replaceChildren(h("h3", { style: "margin-bottom:12px;font-size:16px" }, f.name), preview(f, true), h("div", { className: "row", style: "margin-top:12px" }, h("button", { type: "button", onclick: () => $("copy").close() }, "Close"))); $("copy").style.width = "min(94vw,1100px)"; $("copy").onclose = () => { $("copy").replaceChildren(); $("copy").style.width = ""; }; $("copy").showModal(); }
-// The attachments of one place, and the button that adds to them.
-function clips(q, on) {
-  const el = h("div", { className: "clips" }), mine = (f) => f.q === q && (!on || f.on === on); let was = "";
-  const add = h("span", { className: "add" }, h("button", { type: "button", className: "link", onclick: () => { $("pick").onchange = (e) => { attach(e.target.files, { q, on }); e.target.value = ""; }; $("pick").click(); } }, "Attach a file"), h("span", { className: "small dim" }, "or paste or drop it here"));
+// The attachments of one field, and the button that adds to them. With ask, a
+// question with options: all files of its answer, each saying which option it is about.
+function clips(at, ask) {
+  const el = h("div", { className: "clips" }), mine = (f) => (ask ? inField({ ...f, on: "" }, at) : inField(f, at)); let was = "";
+  const add = h("span", { className: "add" }, h("button", { type: "button", className: "link", "aria-label": `Attach a file${{ ask: " to your question", note: " to your note", idea: " to your idea", pin: " to this comment" }[at.field] || ""}`, onclick: () => { $("pick").onchange = (e) => { attach(e.target.files, at); e.target.value = ""; }; $("pick").click(); } }, "Attach a file"), h("span", { className: "small dim" }, "or paste or drop it here"));
   const small = (t, f) => h("button", { type: "button", className: "in", onclick: f }, t);
   const update = () => {
-    const list = st.files.filter(mine), now2 = jobs.filter(mine), sig = JSON.stringify([list, now2, link, list.map((f) => !!held[f.id])]); if (sig === was) return; was = sig;
+    const list = st.files.filter(mine), now2 = jobs.filter(mine), opts = ask && ask.options ? [["", ask.type === "mockup" ? "All of them" : "The whole question"], ...QA.options(ask, QA.ans(st, ask.id)).map((o) => [o.id, o.label]), ...(ask.other !== false && ["single", "multi"].includes(ask.type) ? [["other", "Your own answer"]] : [])] : null, sig = JSON.stringify([list, now2, opts, link, list.map((f) => !!held[f.id])]); if (sig === was) return; was = sig;
     el.replaceChildren(...list.map((f) => { const see = src(f) && ["image", "video"].includes(kindOf(f)), loose = !stored(f);
-      return h("div", { className: "clip" }, h(see ? "button" : "div", { className: "pre", style: "padding:0", ...(see ? { type: "button", "aria-label": `Open ${f.name}`, onclick: () => look(f) } : {}) }, preview(f)), h("div", {}, h("span", {}, f.name), h("span", { className: "dim" }, `${QA.size(f.size)}${loose && link === "copy" ? ". Add it to the chat yourself." : ""}`),
+      return h("div", { className: "clip", "data-id": f.id }, h(see ? "button" : "div", { className: "pre", style: "padding:0", ...(see ? { type: "button", "aria-label": `Open ${f.name}`, onclick: () => look(f) } : {}) }, preview(f)), h("div", {}, h("span", {}, f.name), h("span", { className: "dim" }, `${QA.size(f.size)}${loose && link === "copy" ? ". Add it to the chat yourself." : ""}`), opts && h("select", { "aria-label": `What ${f.name} is about`, onchange: (e) => { f.on = e.target.value || undefined; save(); paint(); } }, opts.map(([v, t]) => h("option", { value: v, selected: v === (f.on || "") }, `About: ${t}`))),
         h("span", { className: "row", style: "gap:4px 14px" }, loose && f.type === "image/png" && held[f.id] && navigator.clipboard?.write && window.ClipboardItem && small("Copy image", () => navigator.clipboard.write([new ClipboardItem({ "image/png": held[f.id].file })]).then(() => tell("Image copied. Paste it into the chat."), () => tell("This browser did not allow the copy."))), h("button", { type: "button", className: "in", "aria-label": `Remove ${f.name}`, onclick: () => detach(f) }, "Remove")))); }),
-    ...now2.map((j) => h("div", { className: "clip" }, h("div", { role: j.error ? "alert" : "status" }, h("span", {}, j.error || `Adding ${j.name}…`), small(j.error ? "Dismiss" : "Cancel", () => { jobs.splice(jobs.indexOf(j), 1); paint(); })))));
+    ...now2.map((j) => h("div", { className: "clip", "data-id": j.id }, h("div", { role: j.error ? "alert" : "status" }, h("span", {}, j.error || `Adding ${j.name}…`), small(j.error ? "Dismiss" : "Cancel", () => { jobs.splice(jobs.indexOf(j), 1); paint(); })))));
   };
   update(); return { el, add, update };
 }
-// Where a pasted or dropped file belongs: the open dialog, or the question shown.
-const place = () => ($("copy").open ? null : $("notes").open || document.body.dataset.view === "sum" || !cur ? {} : { q: cur, ...($("zoom").open && { on: $("zoom").dataset.o }) });
-function receive(list) { const at = place(); if (!at || !list.length) return; 
+// Where a pasted or dropped file belongs: the field it was pasted in or dropped on,
+// else the open mockup, else the question shown.
+function place(el) {
+  if ($("copy").open) return null;
+  for (let e = el; e && e.nodeType === 1; e = e.parentElement) if (fieldOf.has(e)) return fieldOf.get(e);
+  return $("zoom").open ? review.at() : document.body.dataset.view === "sum" || !cur ? {} : { q: cur };
+}
+function receive(list, el) { const at = place(el); if (!at || !list.length) return; 
   // It can land below the fold: say so, and bring it into view.
-  const n = list.length > 1 ? `${list.length} files` : "File", box = () => ($("zoom").open ? $("zoom") : $("notes").open ? $("notes") : at.q ? cards[at.q].el : null)?.querySelector(".clip:last-child")?.scrollIntoView({ block: "nearest" });
-  attach(list, at).then((ok) => { box(); if (ok) tell(at.q ? `${n} attached to this question.` : `${n} attached to the whole session. See Side note.`); }); box();
+  const n = list.length > 1 ? `${list.length} files` : "File", box = () => [...document.querySelectorAll(".clip")].filter((c) => c.offsetParent && ids.has(c.dataset.id)).pop()?.scrollIntoView({ block: "nearest" });
+  const old = new Set(st.files.concat(jobs).map((f) => f.id)), ids = { has: (id) => id && !old.has(id) };
+  attach(list, at).then((ok) => { box(); if (ok) tell(`${n} attached to ${{ ask: "your question", note: "your note", idea: "your idea", pin: "your comment" }[at.field] || (at.on ? `“${at.on === "other" ? "Your own answer" : (QA.options(QA.byId(S, at.q), QA.ans(st, at.q)).find((o) => o.id === at.on) || {}).label}”` : at.q ? "this question" : "the whole session. See Side note")}.`); }); box();
 }
 document.addEventListener("paste", (e) => {
   const list = [...(e.clipboardData?.files || [])]; if (!list.length) return;
   // Copied text can bring a picture of itself along (from a spreadsheet, say): in a text box, the text wins.
   const text = e.clipboardData.getData("text/plain").trim(); if (text && e.target.closest?.("input,textarea") && !text.split(/\r?\n/).every((l) => list.some((f) => f.name === l.trim()))) return;
-  e.preventDefault(); receive(list);
+  e.preventDefault(); receive(list, e.target);
 });
 const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
 document.addEventListener("dragover", (e) => { if (hasFiles(e)) { e.preventDefault(); document.body.dataset.drag = ""; } });
 document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) delete document.body.dataset.drag; });
-document.addEventListener("drop", (e) => { if (hasFiles(e)) { e.preventDefault(); delete document.body.dataset.drag; receive([...e.dataTransfer.files]); } });
+document.addEventListener("drop", (e) => { if (hasFiles(e)) { e.preventDefault(); delete document.body.dataset.drag; receive([...e.dataTransfer.files], e.target); } });
 
 async function ask(q, text) {
-  const k = { id: uid(), q: q.id, text, at: now() }; st.asks.push(k); save(); paint();
+  const k = { id: uid(), q: q.id, text, at: now() }; st.asks.push(k); claim({ q: q.id, field: "ask" }, k.id); save(); paint();
   if (sample) {
     k.busy = true; paint();
     try {
@@ -867,7 +901,7 @@ function paint() {
   const all = order(); if (!all.some((q) => q.id === cur)) cur = (all.find((q) => QA.status(S, st, q) === "open" && !q.optional) || all[0] || {}).id || null;
   for (const q of S.questions) { const c = cards[q.id], n = all.indexOf(q), on = q.id === cur; c.update(); c.el.hidden = !on; if (on) { const g = build.groups.find((x) => x[1].includes(q)); c.eye.textContent = `${g[0].title ? `${g[0].title}, question` : "Question"} ${n + 1} of ${all.length}`; c.about.textContent = g[1].find((x) => all.includes(x)) === q ? g[0].about || "" : ""; } }
   for (const [g, qs] of build.groups) { const vis = qs.filter((q) => all.includes(q)), s = $(`s-${g.id || "more"}`); if (s) { s.hidden = !vis.length; s.className = `${vis.every((q) => q.optional || ["done", "parked"].includes(QA.status(S, st, q))) ? "done" : ""}${vis.some((q) => q.id === cur) ? " now" : ""}`; } }
-  dialogClips?.update(); map(); spec(); foot();
+  for (const c of dialogClips) c.update(); map(); spec(); foot();
 }
 function jump(id) { if (!id || !cards[id]) return; cur = id; view("q"); paint(); scrollTo(0, 0); $(`t-${id}`).focus({ preventScroll: true }); const m = $("map").querySelector("[aria-current]"), k = $("stick"); if (m && k.scrollHeight > k.clientHeight) k.scrollTop += m.getBoundingClientRect().top - k.getBoundingClientRect().top - k.clientHeight / 3; }
 function move(n) { if (document.body.dataset.view !== "q") return jump(cur); const all = order(), to = all[all.findIndex((q) => q.id === cur) + n]; if (to) jump(to.id); else if (n > 0) { view("sum"); paint(); scrollTo(0, 0); $("sum").focus({ preventScroll: true }); } }
@@ -936,7 +970,7 @@ function spec() {
   else body = source ? [h("pre", { className: "src" }, f.text)] : md(f.text, f.path, (p) => files.some((x) => x.path === p), f.heads);
   $("sum").replaceChildren(h("div", { className: "row shead" }, h("div", { style: "flex:1 1 320px" }, h("h2", {}, "Specification"), h("p", {}, left.length ? ["Still needs you: ", left.map((q, k) => [k ? ", " : "", h("button", { type: "button", className: "in", onclick: () => jump(q.id) }, topic(q))]), "."] : "Every question is settled. Read it through, then send it.")), h("button", { type: "button", onclick: () => copy(files.filter((x) => !x.option && !x.att).map((x) => `<!-- ${x.path} -->\n${x.text}`).join("\n"), "All files copied.") }, "Copy all files")),
     h("div", { className: "folder" }, h("nav", { "aria-label": "Files" }, h("p", { className: "root" }, icon("folder"), S.id), branch(files, "")),
-      h("div", { id: "file" }, h("div", { className: "row fhead" }, h("div", { style: "flex:1 1 200px" }, h("code", {}, f.path), h("p", { className: "small dim" }, f.old ? "Written in the chat, before your latest change." : f.agent ? "Written in the chat." : f.att ? `Attached by you, ${QA.size(f.att.size)}.` : "Follows your answers.")), !f.option && !f.att && [h("div", { className: "seg", role: "group", "aria-label": "Show as" }, [[false, "Preview"], [true, "Source"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(source === v), onclick: () => { source = v; spec(); } }, t))), h("button", { type: "button", onclick: () => copy(f.text, "File copied.") }, "Copy")]), h("div", { className: "md" }, body))));
+      h("div", { id: "file" }, h("div", { className: "row fhead" }, h("div", { style: "flex:1 1 200px" }, h("code", {}, f.path), h("p", { className: "small dim" }, f.old ? "Written in the chat, before your latest change." : f.agent ? "Written in the chat." : f.att ? `${QA.size(f.att.size)}. Attached to ${f.att.q ? `${topic(QA.byId(S, f.att.q) || {})}: ` : ""}${QA.field(S, st, f.att)}.` : "Follows your answers.")), !f.option && !f.att && [h("div", { className: "seg", role: "group", "aria-label": "Show as" }, [[false, "Preview"], [true, "Source"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(source === v), onclick: () => { source = v; spec(); } }, t))), h("button", { type: "button", onclick: () => copy(f.text, "File copied.") }, "Copy")]), h("div", { className: "md" }, body))));
   if (had) $("sum").querySelector(`[data-path="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
 }
 let flash = "";
@@ -962,10 +996,10 @@ $("send").onclick = async () => {
 };
 $("next").onclick = () => move(1); $("back").onclick = () => move(-1);
 $("note").onclick = () => {
-  const t = h("textarea", { id: "nt", placeholder: "Anything on your mind" }), put = (kind) => () => { const v = t.value.trim(); if (v) { st.notes.push({ id: uid(), kind, text: v, at: now() }); save(); paint(); } $("notes").close(); };
-  const loose = st.notes.filter((n) => !n.q), c = dialogClips = clips(undefined); $("notes").onclose = () => { dialogClips = null; };
-  $("notes").replaceChildren(h("label", { htmlFor: "nt", style: "display:block;font-weight:600;margin-bottom:8px" }, "Side note on the whole session"), t, c.add, c.el, h("div", { className: "row", style: "margin-top:12px" }, h("button", { className: "go", onclick: put("note") }, "Save note"), h("button", { onclick: put("idea") }, "Save as another idea"), h("button", { onclick: () => $("notes").close() }, "Cancel")),
-    h("div", { className: "talk" }, loose.map((n) => h("div", { className: "say" }, h("b", {}, n.kind === "idea" ? "Another idea" : "Side note"), n.text, h("div", {}, h("button", { className: "link", onclick: (e) => { st.notes = st.notes.filter((x) => x.id !== n.id); e.target.closest(".say").remove(); save(); paint(); } }, "Remove"))))));
+  const t = h("textarea", { id: "nt", placeholder: "Anything on your mind" }), at = { field: "note" }, put = (kind) => () => { const v = t.value.trim() || (filesAt(at).length ? "(See the attachment)" : ""); if (v) { const id = uid(); st.notes.push({ id, kind, text: v, at: now() }); claim(at, id); save(); paint(); } $("notes").close(); };
+  const loose = st.notes.filter((n) => !n.q), c = clips(at), whole = clips({}), its = loose.map((n) => clips({ to: n.id })); dialogClips = [c, whole, ...its]; fieldOf.set($("notes"), at); $("notes").onclose = () => { dialogClips = []; };
+  $("notes").replaceChildren(h("label", { htmlFor: "nt", style: "display:block;font-weight:600;margin-bottom:8px" }, "Side note on the whole session"), t, c.add, c.el, h("div", { className: "row", style: "margin-top:12px" }, h("button", { className: "go", onclick: put("note") }, "Save note"), h("button", { onclick: put("idea") }, "Save as another idea"), h("button", { onclick: () => $("notes").close() }, "Cancel")), whole.el,
+    h("div", { className: "talk" }, loose.map((n, i) => h("div", { className: "say" }, h("b", {}, n.kind === "idea" ? "Another idea" : "Side note"), n.text, its[i].el, h("div", {}, h("button", { className: "link", onclick: (e) => { filesAt({ to: n.id }).forEach(detach); st.notes = st.notes.filter((x) => x.id !== n.id); e.target.closest(".say").remove(); save(); paint(); } }, n.kind === "idea" ? "Remove idea" : "Remove note"))))));
   $("notes").showModal(); t.focus();
 };
 $("paths").onclick = () => { paths = !paths; $("paths").textContent = paths ? "Hide paths not taken" : "Show paths not taken"; $("paths").setAttribute("aria-pressed", String(paths)); map(); };
