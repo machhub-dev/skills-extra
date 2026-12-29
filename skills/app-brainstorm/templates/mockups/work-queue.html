@@ -1,16 +1,16 @@
 <style>
-.two{display:grid;grid-template-columns:400px 1fr;min-height:calc(100vh - 77px)}.l{border-right:1px solid var(--line)}.f{padding:20px 24px;display:flex;gap:8px}
-.r{padding:16px 24px;border-top:1px solid var(--line)}.r.on{background:var(--wash);box-shadow:inset 3px 0 var(--blue)}.r b{display:block}
-.d{padding:36px 48px;max-width:860px}.d h1{margin:10px 0 8px}.a{margin:24px 0 32px}.e{padding:12px 0;border-top:1px solid var(--line);display:flex;gap:20px}h2{margin:36px 0 10px}
+.two{display:grid;grid-template-columns:340px 1fr;min-height:calc(100vh - var(--control) - 17px)}.l{border-right:1px solid var(--line)}.f{padding:12px 16px;display:flex;gap:8px}
+.r.on{background:var(--wash);box-shadow:inset 3px 0 var(--blue)}.r b{display:block}
+.d{padding:24px 32px;max-width:860px}.d h1{margin:8px 0 4px}.a{margin:16px 0 24px}.e{padding:8px 0;font-size:14px;border-top:1px solid var(--line);display:flex;gap:20px}h2{margin:24px 0 8px}
 @media(max-width:767px){.two{display:block}.d{display:none}.l{border:0}}
 </style>
 <div class="bar"><div class="brand">MACHHUB</div><div class="grow">Maintenance</div><div class="btn quiet">New request</div></div>
 <div class="two"><div class="l"><div class="f"><span class="tab on">Open 4</span><span class="tab">Mine 1</span><span class="tab">Done</span></div>
-<div class="r on"><b>Filler 2: seal leaking</b><span class="state fault">Down 42 min</span></div>
-<div class="r"><b>Capper 1: torque drifting</b><span class="state warning">Waiting for a part</span></div>
-<div class="r"><b>Palletiser: sensor misreads</b><span class="state warning">Not assigned</span></div>
-<div class="r"><b>Conveyor A: planned service</b><span class="state planned">Friday 08:00</span></div></div>
+<div class="item r on"><b>Filler 2: seal leaking</b><span class="state fault">Down 42 min</span></div>
+<div class="item r"><b>Capper 1: torque drifting</b><span class="state warning">Waiting for a part</span></div>
+<div class="item r"><b>Palletiser: sensor misreads</b><span class="state warning">Not assigned</span></div>
+<div class="item r"><b>Conveyor A: planned service</b><span class="state planned">Friday 08:00</span></div></div>
 <div class="d"><span class="state fault">Line stopped</span><h1>Filler 2: seal leaking</h1><p>Product on the floor under head 6. Stopped by the operator.</p>
-<div class="row a"><div class="btn">Mark as fixed</div><div class="btn quiet">Hand over</div><div class="btn quiet">Order a part</div></div>
+<div class="row a"><div class="btn main">Mark as fixed</div><div class="btn quiet">Hand over</div><div class="btn quiet">Order a part</div></div>
 <dl><dt>Line</dt><dd>Filling line</dd><dt>Reported by</dt><dd>Ravi, 09:14</dd><dt>Working on it</dt><dd>Aina</dd><dt>Pressure now</dt><dd><b>1.8 bar</b>, normal is 3.0</dd></dl>
 <h2>What happened</h2><div class="e"><span class="mono muted">09:31</span>Aina: seal worn, swapping it now</div><div class="e"><span class="mono muted">09:20</span>Aina took the request</div><div class="e"><span class="mono muted">09:14</span>Ravi reported the fault</div></div></div>
