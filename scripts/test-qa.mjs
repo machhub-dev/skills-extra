@@ -49,7 +49,7 @@ async function open(url, { width = 1280, height = 900, init, ...more } = {}) {
 // One question shows at a time: walk to it with Back and Next, as a person would.
 async function to(page, id) {
   const q = page.locator(`#q-${id}`), next = page.locator("#next"), back = page.locator("#back"); await page.locator("#form .q:not([hidden])").waitFor({ state: "attached" });
-  if (!(await next.isVisible())) await back.click();
+  if ((await next.innerText()) === "Back to questions") await next.click();
   while (!(await q.isVisible()) && (await back.isEnabled())) await back.click();
   for (let i = 0; i < 30 && !(await q.isVisible()); i++) await next.click();
   assert.ok(await q.isVisible(), `question ${id}`); return q;
@@ -269,6 +269,21 @@ test("date and time: pick or type, by mouse and keyboard, within limits", async 
     assert.match(await value("deadline"), /-15T14:00$/); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); if (shots) await t.screenshot({ path: join(shots, `datetime-${width}.png`) }); await page.keyboard.press("Escape");
     await t.getByRole("textbox").fill("31 Feb 2027 9:00"); await page.keyboard.press("Enter"); await t.getByText(/Not clear yet/).waitFor(); assert.equal(await value("deadline"), ""); await page.done();
   }
+});
+
+test("the last question leads to the spec, and the same button leads back", async () => {
+  const s = session("end", "ideas"), page = await open(file(qa("build", s).trim())), next = page.locator("#next");
+  await to(page, "limit"); assert.equal(await next.innerText(), "See the spec"); await next.click();
+  await page.locator("#file").getByText("0 of 4 decided.").waitFor(); assert.equal(await next.innerText(), "Back to questions"); assert.equal(await page.locator("#back").isVisible(), false);
+  await next.click(); assert.ok(await page.locator("#q-limit").isVisible()); assert.equal(await next.innerText(), "See the spec"); await page.done();
+});
+
+test("theme: the button wins over an app that sets its own theme on the page, as Claude artifacts do", async () => {
+  const s = session("host", "app"), page = await open(file(qa("build", s).trim())), bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor), app = (t) => page.evaluate((x) => { document.documentElement.dataset.theme = x; document.documentElement.style.colorScheme = x; }, t);
+  await app("dark"); await page.getByRole("button", { name: "Switch to light theme" }).click(); assert.equal(await bg(), "rgb(255, 255, 255)");
+  await app("dark"); await eventually(async () => assert.equal(await bg(), "rgb(255, 255, 255)"));
+  await page.reload(); await app("dark"); await eventually(async () => assert.equal(await bg(), "rgb(255, 255, 255)"));
+  await page.getByRole("button", { name: "Switch to dark theme" }).click(); assert.equal(await bg(), "rgb(2, 2, 3)"); await page.done();
 });
 
 test("theme: starts on the device's setting, the button switches page and mockups, and it is remembered", async () => {

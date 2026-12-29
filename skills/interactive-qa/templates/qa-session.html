@@ -111,7 +111,7 @@ dialog::backdrop{background:#0009}
 @media(max-width:979px){.bar .steps{display:none}
 #zoom{width:100vw;max-width:none;height:100dvh;border:0;border-radius:0}.rev{display:block;overflow:auto}#stage{height:58dvh}.panel{overflow:visible;margin-top:12px}.keys{display:none}}
 @media(max-width:767px){h1{font-size:20px}.folder{display:block}.folder nav{border-right:0;border-bottom:1px solid var(--line)}.fhead,.md{padding-left:16px;padding-right:16px}}
-@media(max-width:560px){body:not([data-view=sum]) #send,body:not([data-view=q]) #back,#goal,#tone-l{display:none}footer button{padding:0 8px;white-space:nowrap}header>div:first-child{flex-basis:100%}header .row{width:100%}header .row>div{flex:1}#tone{display:flex}#tone button{flex:1;padding:0 6px}.flow{flex-direction:column}.flow li+li{margin:28px 0 0}.flow li+li::before{right:auto;left:calc(50% - 1px);top:-23px;width:2px;height:16px}.flow li+li::after{right:auto;left:calc(50% - 4px);top:-14px;transform:rotate(135deg)}header,.bar>div,main,footer>div{padding-left:16px;padding-right:16px}header{padding-top:18px}.tabs{flex:1}.tabs button{flex:1;padding:0 6px}footer>div{padding-block:8px}footer button{flex:1}footer #count{flex-basis:100%}}
+@media(max-width:560px){body:not([data-view=sum]) #send,body[data-view=sum] #note,#goal,#tone-l{display:none}footer button{padding:0 8px;white-space:nowrap}header>div:first-child{flex-basis:100%}header .row{width:100%}header .row>div{flex:1}#tone{display:flex}#tone button{flex:1;padding:0 6px}.flow{flex-direction:column}.flow li+li{margin:28px 0 0}.flow li+li::before{right:auto;left:calc(50% - 1px);top:-23px;width:2px;height:16px}.flow li+li::after{right:auto;left:calc(50% - 4px);top:-14px;transform:rotate(135deg)}header,.bar>div,main,footer>div{padding-left:16px;padding-right:16px}header{padding-top:18px}.tabs{flex:1}.tabs button{flex:1;padding:0 6px}footer>div{padding-block:8px}footer button{flex:1}footer #count{flex-basis:100%}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
 </head>
@@ -445,13 +445,19 @@ let S, st, boot, link = "copy", active = null, paths = true, sample = null, time
 const cards = {}, seen = {};
 
 // ---- light and dark --------------------------------------------------------
-// The device decides until the button does.
+// The device, or the app showing the page, decides until the button does. Such an
+// app sets the theme on the root itself, colour scheme included, and may do so
+// late or again: once the user has chosen, their choice is put back.
 const root = document.documentElement, night = matchMedia("(prefers-color-scheme: dark)"), dark = () => (root.dataset.theme ? root.dataset.theme === "dark" : night.matches);
-try { const t = localStorage.getItem("qa:theme"); if (t === "dark" || t === "light") root.dataset.theme = t; } catch { /* starts on the device's setting */ }
-function themed() { const to = dark() ? "light" : "dark"; $("theme").replaceChildren(icon(to === "dark" ? "moon" : "sun")); $("theme").setAttribute("aria-label", `Switch to ${to} theme`); $("theme").title = `Switch to ${to} theme`; }
-function retheme() { themed(); for (const c of Object.values(cards)) c.redraw(); wasSpec = ""; spec(); }
-$("theme").onclick = () => { root.dataset.theme = dark() ? "light" : "dark"; try { localStorage.setItem("qa:theme", root.dataset.theme); } catch { /* lasts until the page closes */ } retheme(); };
-night.addEventListener("change", () => { if (!root.dataset.theme) retheme(); });
+let choice = null, drawn = null;
+try { const t = localStorage.getItem("qa:theme"); if (t === "dark" || t === "light") choice = t; } catch { /* starts on the device's setting */ }
+const wear = () => { if (!choice) return; if (root.dataset.theme !== choice) root.dataset.theme = choice; if (root.style.colorScheme !== choice) root.style.colorScheme = choice; };
+wear();
+function themed() { drawn = dark(); const to = dark() ? "light" : "dark"; $("theme").replaceChildren(icon(to === "dark" ? "moon" : "sun")); $("theme").setAttribute("aria-label", `Switch to ${to} theme`); $("theme").title = `Switch to ${to} theme`; }
+function retheme() { wear(); if (drawn === dark()) return; themed(); for (const c of Object.values(cards)) c.redraw(); wasSpec = ""; spec(); }
+$("theme").onclick = () => { choice = dark() ? "light" : "dark"; try { localStorage.setItem("qa:theme", choice); } catch { /* lasts until the page closes */ } retheme(); };
+night.addEventListener("change", retheme);
+const host = new MutationObserver(retheme); host.observe(root, { attributeFilter: ["data-theme", "style"] });
 
 // ---- start -----------------------------------------------------------------
 try { boot = JSON.parse($("qa-data").textContent); } catch (e) { boot = { session: { id: "broken", title: "The session block is not valid JSON", goal: e.message, questions: [] } }; }
@@ -773,7 +779,7 @@ function paint() {
   map(); spec(); foot();
 }
 function jump(id) { if (!id || !cards[id]) return; cur = id; view("q"); paint(); scrollTo(0, 0); $(`t-${id}`).focus({ preventScroll: true }); const m = $("map").querySelector("[aria-current]"), k = $("stick"); if (m && k.scrollHeight > k.clientHeight) k.scrollTop += m.getBoundingClientRect().top - k.getBoundingClientRect().top - k.clientHeight / 3; }
-function move(n) { if (document.body.dataset.view !== "q") return jump(cur); const all = order(), to = all[all.findIndex((q) => q.id === cur) + n]; if (to) jump(to.id); else if (n > 0) { view("sum"); scrollTo(0, 0); $("sum").focus({ preventScroll: true }); } }
+function move(n) { if (document.body.dataset.view !== "q") return jump(cur); const all = order(), to = all[all.findIndex((q) => q.id === cur) + n]; if (to) jump(to.id); else if (n > 0) { view("sum"); paint(); scrollTo(0, 0); $("sum").focus({ preventScroll: true }); } }
 let rows = [];
 function map() {
   rows = QA.tree(S, st).filter((r) => paths || r.kind !== "o" || r.on);
@@ -846,7 +852,7 @@ function foot() {
   const o = QA.outline(S, st), need = o.open.filter((x) => !x.q.optional).length, n = o.done.length;
   $("count").textContent = trouble || flash || `${n} decided${need ? `, ${need} open` : ""}${o.recheck.length ? `, ${o.recheck.length} to check` : ""}${o.parked.length ? `, ${o.parked.length} not sure` : ""}`;
   const all = order(), i = all.findIndex((q) => q.id === cur), end = document.body.dataset.view === "sum";
-  $("send").textContent = link === "copy" ? "Copy for the chat" : "Send answers"; $("send").className = end ? "go" : ""; $("next").hidden = document.body.dataset.view !== "q"; $("next").textContent = i === all.length - 1 ? "See the spec" : "Next"; $("back").textContent = document.body.dataset.view === "q" ? "Back" : "Back to questions"; $("back").disabled = document.body.dataset.view === "q" && i <= 0;
+  $("send").textContent = link === "copy" ? "Copy for the chat" : "Send answers"; $("send").className = end ? "go" : ""; const asking = document.body.dataset.view === "q"; $("next").textContent = !asking ? "Back to questions" : i === all.length - 1 ? "See the spec" : "Next"; $("next").className = asking ? "go" : ""; $("back").hidden = !asking; $("back").disabled = i <= 0;
 }
 const tell = (t) => { flash = t; foot(); clearTimeout(tell.t); tell.t = setTimeout(() => { flash = ""; foot(); }, 9000); };
 async function copy(text, ok) {
