@@ -72,7 +72,11 @@ node scripts/test-templates.mjs --fetch
 node scripts/test-qa.mjs
 ```
 
-`validate.mjs` checks the skills' frontmatter, every relative link in their markdown, and the manifests. `test-templates.mjs` lays the templates out in `tests/app` as the skills tell an agent to, then typechecks them, builds the Artifact mimic, runs the skills' own Playwright specs on the simulator, and (with `--fetch`) fetches and fits real symbols. `test-qa.mjs` drives the Q&A page in a browser through each way it returns answers. CI runs all three on pull requests and on `master`; tags `v*` publish zips. Releasing works as in the core repo: bump `version` in the four versioned manifests, then tag.
+```bash
+node scripts/test-clipboard.mjs --yes
+```
+
+`test-clipboard.mjs` copies the spec as a zip file and reads it back; it overwrites your clipboard. `validate.mjs` checks the skills' frontmatter, every relative link in their markdown, and the manifests. `test-templates.mjs` lays the templates out in `tests/app` as the skills tell an agent to, then typechecks them, builds the Artifact mimic, runs the skills' own Playwright specs on the simulator, and (with `--fetch`) fetches and fits real symbols. `test-qa.mjs` drives the Q&A page in a browser through each way it returns answers. CI runs all three on pull requests and on `master`; tags `v*` publish zips. Releasing works as in the core repo: bump `version` in the four versioned manifests, then tag.
 
 To list the plugin in a public directory:
 

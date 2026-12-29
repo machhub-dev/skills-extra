@@ -1347,6 +1347,13 @@ async function saveZip() {
   } catch { tell("The zip was not saved. Try again, or copy the files."); }
   b.disabled = false; if ($("zip")) $("zip").disabled = false;
 }
+// The zip itself on the clipboard: only the server on this computer can put a file there.
+async function copyZip() {
+  const b = $("copyzip"); b.disabled = true; let got = null; tell("Copying the zip…");
+  try { if (!(await push())) return; const r = await fetch(`/api/copy?t=${token()}`, { method: "POST" }); if (r.ok) got = await r.json(); } catch { /* below */ } finally { b.disabled = false; if ($("copyzip")) $("copyzip").disabled = false; }
+  if (got) return tell(`${got.name} copied. Paste it into a chat, a mail or a folder.${got.left.length ? ` Not in it: ${got.left.join(", ")}.` : ""}`);
+  await saveZip(); tell("This computer does not let a file be copied from here, so the zip is downloaded instead.");
+}
 function spec() {
   if (document.body.dataset.view !== "sum") return;
   const files = QA.files(S, st), sig = JSON.stringify([files, openFile, source, S.questions.map((q) => QA.status(S, st, q))]); if (sig === wasSpec) return; wasSpec = sig;
@@ -1358,7 +1365,7 @@ function spec() {
   if (f.option) { const q = QA.byId(S, f.q), o = q.options.find((x) => x.id === f.option), [w, t] = SIZES[q.device || "desktop"], i = frame(o, [w, t], q.css), box = h("div", { className: "shot" }, i); fit(box, i, w, t); body = [box]; }
   else if (f.att) body = src(f.att) && ["image", "video"].includes(kindOf(f.att)) ? [preview(f.att, true)] : [h("p", {}, icon("file"), ` ${f.att.name}, ${QA.size(f.att.size)}. It cannot be shown here.`)];
   else body = source ? [h("pre", { className: "src" }, f.text)] : md(f.text, f.path, (p) => files.some((x) => x.path === p), f.heads);
-  $("sum").replaceChildren(h("div", { className: "row shead" }, h("div", { style: "flex:1 1 320px" }, h("h2", {}, "Specification"), h("p", {}, left.length ? ["Still needs you: ", left.map((q, k) => [k ? ", " : "", h("button", { type: "button", className: "in", onclick: () => jump(q.id) }, topic(q))]), "."] : boot.shared && !boot.host ? "Every question is settled. The person who shared this page sends it." : "Every question is settled. Read it through, then send it.")), h("button", { type: "button", onclick: () => copy(files.filter((x) => !x.option && !x.att).map((x) => `<!-- ${x.path} -->\n${x.text}`).join("\n"), "All files copied.") }, "Copy all files"), (!inClaude || downloads) && h("button", { type: "button", id: "zip", onclick: saveZip }, "Download as zip")),
+  $("sum").replaceChildren(h("div", { className: "row shead" }, h("div", { style: "flex:1 1 320px" }, h("h2", {}, "Specification"), h("p", {}, left.length ? ["Still needs you: ", left.map((q, k) => [k ? ", " : "", h("button", { type: "button", className: "in", onclick: () => jump(q.id) }, topic(q))]), "."] : boot.shared && !boot.host ? "Every question is settled. The person who shared this page sends it." : "Every question is settled. Read it through, then send it.")), boot.clip ? h("button", { type: "button", id: "copyzip", onclick: copyZip }, "Copy all files") : h("button", { type: "button", onclick: () => copy(files.filter((x) => !x.option && !x.att).map((x) => `<!-- ${x.path} -->\n${x.text}`).join("\n"), "Text of all files copied.") }, "Copy all text"), (!inClaude || downloads) && h("button", { type: "button", id: "zip", onclick: saveZip }, "Download as zip")),
     h("div", { className: "folder" }, h("nav", { "aria-label": "Files" }, h("p", { className: "root" }, icon("folder"), S.id), branch(files, "")),
       h("div", { id: "file" }, h("div", { className: "row fhead" }, h("div", { style: "flex:1 1 200px" }, h("code", {}, f.path), h("p", { className: "small dim" }, f.old ? "Written in the chat, before your latest change." : f.agent ? "Written in the chat." : f.att ? `${QA.size(f.att.size)}. Attached to ${f.att.q ? `${topic(QA.byId(S, f.att.q) || {})}: ` : ""}${QA.field(S, st, f.att)}.` : "Follows your answers.")), !f.option && !f.att && [h("div", { className: "seg", role: "group", "aria-label": "Show as" }, [[false, "Preview"], [true, "Source"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(source === v), onclick: () => { source = v; spec(); } }, t))), h("button", { type: "button", onclick: () => copy(f.text, "File copied.") }, "Copy")]), h("div", { className: "md" }, body))));
   if (had) $("sum").querySelector(`[data-path="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });

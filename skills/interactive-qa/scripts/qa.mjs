@@ -31,7 +31,7 @@ import { networkInterfaces } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import vm from "node:vm";
 
 const PAGE = join(dirname(fileURLToPath(import.meta.url)), "../templates/qa-session.html");
@@ -123,6 +123,27 @@ function shared() {
   if (!got.length) die(`${one && !one.startsWith("--") ? `${one} is not an address of this computer` : "No private network address found"}. This computer has: ${all.map((x) => `${x.address} (${x.name})`).join(", ") || "none"}.`);
   return got;
 }
+// Over SSH, in a container or in the cloud the user sits at another computer, and
+// through a forwarded port the page still seems local. This clipboard is not theirs.
+const AWAY = ["SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY", "CODESPACES", "REMOTE_CONTAINERS", "GITPOD_WORKSPACE_ID", "CLAUDE_CODE_REMOTE", "WSL_DISTRO_NAME"].some((k) => process.env[k]) || existsSync("/.dockerenv");
+// Puts a file on this computer's clipboard, to paste into a chat, a mail or a folder. A web page cannot.
+// The path goes along as an argument or a variable, never inside a script.
+async function toClipboard(file) {
+  const run = (cmd, args, { input, env } = {}) => new Promise((ok) => {
+    const c = spawn(cmd, args, { stdio: ["pipe", "ignore", "ignore"], windowsHide: true, env: { ...process.env, ...env } }), t = setTimeout(() => { c.kill(); ok(false); }, 15000);
+    c.on("error", () => { clearTimeout(t); ok(false); }).on("exit", (code) => { clearTimeout(t); ok(code === 0); }); c.stdin.on("error", () => {}).end(input);
+  });
+  if (process.env.QA_CLIPBOARD) return run(process.execPath, [process.env.QA_CLIPBOARD, file]); // for the tests
+  if (process.platform === "win32") return run("powershell.exe", ["-NoProfile", "-NonInteractive", "-STA", "-Command", "$ErrorActionPreference = 'Stop'; Set-Clipboard -LiteralPath $env:QA_FILE"], { env: { QA_FILE: file } });
+  if (process.platform === "darwin") return run("osascript", ["-e", "on run a", "-e", "set the clipboard to (POSIX file (item 1 of a))", "-e", "end run", file]);
+  const input = `${pathToFileURL(file).href}\r\n`;
+  return (await run("wl-copy", ["-t", "text/uri-list"], { input })) || run("xclip", ["-selection", "clipboard", "-t", "text/uri-list"], { input });
+}
+// The spec folder as entries of a zip, and the attachments that are not here.
+function zipped(s, a) {
+  const all = QA.files(s, placed(a)), gone = all.filter((f) => f.att && !f.att.where);
+  return { gone, list: all.filter((f) => !gone.includes(f)).map((f) => [`${s.id}/${f.path}`, f.att ? readFileSync(f.att.where) : f.text]) };
+}
 const links = (i) => [i.url, ...list(i.shared).map((x) => `For others on your network (${x.name}): ${x.url}`)].join("\n");
 const alive = async (i) => { try { return (await fetch(`http://127.0.0.1:${i.port}/api/ping?t=${i.token}`, { signal: AbortSignal.timeout(1500) })).ok; } catch { return false; } };
 
@@ -147,7 +168,7 @@ async function serve() {
     if (req.headers.origin && !names.some((n) => req.headers.origin === `http://${n}:${port}`)) return end(403, "Wrong origin");
     if (url.searchParams.get("t") !== token) return end(403, "Open the full link from the chat, with its ?t= part.");
     last = Date.now();
-    if (req.method === "GET" && url.pathname === "/") return end(200, fill({ session, answers: json(ANSWERS, null), server: true, shared: net.length > 0, host }), "text/html; charset=utf-8", { "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; img-src data: blob: 'self'; media-src blob: 'self'; font-src data: https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'none'" });
+    if (req.method === "GET" && url.pathname === "/") return end(200, fill({ session, answers: json(ANSWERS, null), server: true, shared: net.length > 0, host, clip: host && !AWAY }), "text/html; charset=utf-8", { "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; img-src data: blob: 'self'; media-src blob: 'self'; font-src data: https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'none'" });
     if (req.method === "GET" && url.pathname === "/api/ping") return end(200, "ok");
     if (req.method === "GET" && url.pathname === "/api/events") {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store" });
@@ -168,6 +189,13 @@ async function serve() {
       if (held(id)) return end(409, "Already there");
       mkdirSync(FILES, { recursive: true, mode: 0o700 }); const tmp = join(FILES, `.${id}.part`); let got = 0;
       pipeline(req, new Transform({ transform(d, _, next) { got += d.length; next(got > max ? new Error("Too large") : null, d); } }), createWriteStream(tmp, { mode: 0o600 })).then(() => { swap(tmp, join(FILES, `${id}-${QA.safe(url.searchParams.get("name"))}`)); end(204); }).catch(() => { rmSync(tmp, { force: true }); if (!res.headersSent && !res.destroyed) end(500, "Not saved"); });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/copy") {
+      if (!host || AWAY) return end(403, "Only on the user's own computer");
+      req.resume(); let gone, to = join(dirname(path), `${session.id}-spec.zip`);
+      try { const z = zipped(session, { ...QA.fresh(session), ...json(ANSWERS, null) }); gone = z.gone; writeFileSync(to, QA.zip(z.list)); } catch (e) { console.error(e.message); return end(500, "Not made"); }
+      toClipboard(to).then((ok) => (ok ? end(200, JSON.stringify({ name: basename(to), left: gone.map((f) => f.att.as) }), "application/json") : end(501, "No clipboard")));
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/answers") {
@@ -312,14 +340,14 @@ const commands = {
     console.log(flag("--json") ? JSON.stringify(a, null, 2) : QA.markdown(s, a));
   },
   spec() {
-    const s = checked(), out = value("-o"), zip = /\.zip$/i.test(out || "") && [], had = join(out || "", "open-points.md"); if (!out) die("Say where: spec <session.json> -o DIR, or -o FILE.zip");
+    const s = checked(), out = value("-o"), zip = /\.zip$/i.test(out || ""), had = join(out || "", "open-points.md"); if (!out) die("Say where: spec <session.json> -o DIR, or -o FILE.zip");
     for (const f of QA.files(s, placed(answers(s)))) {
       const to = resolve(out, f.path);
       if (f.att && !f.att.where) { console.log(`! ${join(out, f.path)} is missing: ${f.att.asset ? `read asset ${f.att.asset}` : "ask the user for the file"}, save it as ${join(FILES, `${f.att.id}-${f.att.as}`)}, then run spec again.`); continue; }
-      if (zip) { zip.push([`${s.id}/${f.path}`, f.att ? readFileSync(f.att.where) : f.text]); continue; }
+      if (zip) continue;
       mkdirSync(dirname(to), { recursive: true }); if (f.att) copyFileSync(f.att.where, to); else writeFileSync(to, f.text); console.log(join(out, f.path));
     }
-    if (zip) { mkdirSync(dirname(resolve(out)), { recursive: true }); writeFileSync(out, QA.zip(zip)); return console.log(`${out}: ${zip.length} files`); }
+    if (zip) { mkdirSync(dirname(resolve(out)), { recursive: true }); const z = zipped(s, answers(s)); writeFileSync(out, QA.zip(z.list)); return console.log(`${out}: ${z.list.length} files`); }
     // Nothing is open any more: the list from an earlier run would say otherwise.
     if (existsSync(had) && !QA.files(s, answers(s)).some((f) => f.path === "open-points.md") && readFileSync(had, "utf8").startsWith("# Open points\n")) { rmSync(had); console.log(`${had} removed: nothing is open`); }
   },
