@@ -26,6 +26,7 @@ Order them so that the choice that closes the most doors comes first. A user who
 |---|---|---|
 | A choice only matters after another one | `showIf` | A branch that starts at that option |
 | A choice can become wrong when another changes | `dependsOn` | "check again" when it does |
+| A question came up because of what they said or chose | `from` | A branch that starts at their words |
 | Real alternatives | `options`, two to five | One stub per path not taken |
 | Not known yet | Leave it to "Not sure yet" | An open ring |
 
@@ -36,6 +37,8 @@ Order them so that the choice that closes the most doors comes first. A user who
 - Do not use a score or a weighting unless the user asks. Numbers hide the reason.
 
 ## 3. While they decide
+
+The map grows from what they say, not only from what they pick. Before you add a question, ask which comment, note or answer made it necessary, and name that in `from`. If nothing did, you probably do not need the question. When a branch turns out wrong, prune it: `remove` its questions, `clear` answers that no longer mean the same, and say `why`.
 
 After each `wait`, look at three things in this order:
 

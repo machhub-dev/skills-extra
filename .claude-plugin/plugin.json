@@ -1,7 +1,7 @@
 {
   "name": "machhub-extra",
   "displayName": "MACHHUB Extra",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Optional MACHHUB skills beyond the core set. SCADA: HMI screens, P&ID process graphics, animation and SVG symbols on the MACHHUB runtime, with templates and tests. Interactive Q&A: forms, a live decision map, brainstorming and app planning with UI mockups.",
   "author": {
     "name": "Intellogic Technology Sdn Bhd",

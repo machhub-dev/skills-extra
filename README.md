@@ -23,7 +23,7 @@ Five skills that replace a wall of questions in chat with a page in the platform
 
 | Skill | For |
 |---|---|
-| [`interactive-qa`](skills/interactive-qa/SKILL.md) | The page and how to run it: forms (short and long text, single and multiple choice, number, date, time, datetime), one question at a time with a sidebar to ask, note or suggest, attachments by paste, drop or picker, changes of mind, explanations from plain to verbose, a diagram or picture where words fall short, a live decision map, and the final spec as a folder of Markdown files. |
+| [`interactive-qa`](skills/interactive-qa/SKILL.md) | The page and how to run it: forms (short and long text, single and multiple choice, number, date, time, datetime), one question at a time with a sidebar to ask, note or suggest, attachments by paste, drop or picker, changes of mind, explanations from plain to verbose, a diagram or picture where words fall short, a live decision map that branches from the user's own comments, a page that waits for the agent after each sending, and the final spec as a folder of Markdown files. |
 | [`think-first`](skills/think-first/SKILL.md) | Before planning: the real problem, the assumptions behind the request, and what is still unknown. Ends with a one-page brief and a verdict: go ahead, change the goal, find out first, or stop. |
 | [`decision-map`](skills/decision-map/SKILL.md) | Decisions that hang together: branches, paths not taken, what to check again after a change, and the record at the end. |
 | [`brainstorm-board`](skills/brainstorm-board/SKILL.md) | Brainstorming on a sticky-note board, in clear steps: frame, list every idea, have the assistant rate, sort and group them, then decide. |

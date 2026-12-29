@@ -29,6 +29,8 @@ if (shots) mkdirSync(shots, { recursive: true });
 const qa = (...args) => execFileSync(process.execPath, [cli, ...args], { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
 // Without blocking this process: Playwright answers the page's requests from it.
 const wait = async (s, seconds) => (await promisify(execFile)(process.execPath, [cli, "wait", s, "--timeout", String(seconds)])).stdout;
+const add = (s, patch, ...more) => execFileSync(process.execPath, [cli, "add", s, "-", ...more], { input: JSON.stringify(patch), encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
+const refuses = (s, patch) => { try { add(s, patch); } catch (e) { return e.stderr; } assert.fail("expected an error"); };
 const fails = (...args) => { try { qa(...args); } catch (e) { return e.stderr; } assert.fail("expected an error"); };
 let dir, browser;
 before(async () => { dir = mkdtempSync(join(tmpdir(), "qa-")); browser = await chromium.launch(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}); });
@@ -50,6 +52,7 @@ async function open(url, { width = 1280, height = 900, init, ...more } = {}) {
 }
 // One question shows at a time: walk to it with Back and Next, as a person would.
 async function to(page, id) {
+  const older = page.locator("#older"); if ((await older.isVisible()) && /^Show/.test(await older.innerText())) await older.click();
   const q = page.locator(`#q-${id}`), next = page.locator("#next"), back = page.locator("#back"); await page.locator("#form .q:not([hidden])").waitFor({ state: "attached" });
   if ((await next.innerText()) === "Back to questions") await next.click();
   while (!(await q.isVisible()) && (await back.isEnabled())) await back.click();
@@ -93,7 +96,7 @@ test("every question type, branching, change of mind and notes, over the local s
     await page.getByRole("button", { name: "Send answers" }).click();
     const got = await wait(s, 8);
     for (const t of ["The user sent", "(`format`): Planning the year", "Training → Planning the year. Why: The board asked for it", "Breakout rooms, Good coffee", "24 people", "30000 MYR", "09:30", "Wed 20 Jan 2027, 17:00", "Too many slides / No breaks", "leaning to Thu 4 Mar 2027", "Two smaller groups (on: How many people?)", "Check school holidays", "Who should lead the training?: A facilitator"]) assert.ok(got.includes(t), `${t}\n---\n${got}`);
-    assert.match(await wait(s, 0), /Nothing new/);
+    assert.match(await wait(s, 0), /Nothing new/); qa("unlock", s); await page.getByText("Sent. Waiting").waitFor({ state: "detached" });
 
     // A question about a question comes back at once, and the reply shows up live.
     x = await q("budget"); await x.getByPlaceholder("What is unclear?").fill("Is tax included?"); await x.getByRole("button", { name: "Ask", exact: true }).click();
@@ -133,6 +136,89 @@ test("going straight back to the first answer leaves no trace", async () => {
   await f.getByLabel("Training").check(); await (await to(page, "people")).locator("input").fill("9"); await to(page, "format");
   await f.getByLabel("Planning the year").check(); await f.getByRole("button", { name: "Put it back" }).click();
   assert.equal(await f.getByLabel("Training").isChecked(), true); assert.equal(await f.getByText("Changed from").count(), 0); await page.done();
+});
+
+const words = (n) => ({ plain: `Plain ${n}.`, balanced: `Balanced ${n}.`, verbose: `Verbose ${n}. `.padEnd(170, "x") });
+const pick = (id, more = {}) => ({ id, group: "shape", type: "single", topic: id, title: `Pick ${id}?`, clarify: words(id), options: [{ id: "a", label: "Alpha" }, { id: "b", label: "Beta" }], ...more });
+const post = (url, body) => { const u = new URL(url); return new Promise((r) => { const q = request({ host: "127.0.0.1", port: u.port, path: `/api/answers${u.search}`, method: "POST" }, (x) => { x.resume(); r(x.statusCode); }); q.end(JSON.stringify(body)); }); };
+
+test("after sending, the page is locked until the assistant hands it back, and what was answered is out of the way", async () => {
+  const s = session("turns", "form"), url = qa("start", s, "--port", "0").trim(), page = await open(url);
+  try {
+    let x = await to(page, "format"); await x.getByLabel("Training").check();
+    x = await to(page, "people"); await x.getByRole("spinbutton").fill("24");
+    await x.getByRole("button", { name: "Add a note" }).click(); await x.getByPlaceholder("Side note on this question").fill("Two are remote"); await x.getByRole("button", { name: "Save note" }).click();
+    await page.locator("#send").click(); await page.getByText("Sent. Waiting for the assistant.").waitFor(); await snap(page, "locked");
+    assert.ok(await page.locator("#send").isDisabled()); assert.ok(await page.locator("#note").isDisabled()); assert.equal(await page.locator("#form .q:visible").count(), 0);
+    // An answer can be read again from the map, not changed: not on the page, and not past it.
+    await page.locator('#map [data-q="format"]').click(); assert.ok(await page.locator("#q-format").isVisible()); assert.equal(await page.locator("#form").evaluate((e) => e.inert), true);
+    assert.equal(await post(url, { session: "team-offsite", ops: [{ p: ["answers", "people", "value"], v: 3 }] }).then(async (c) => (c === 400 ? post(url, { session: JSON.parse(readFileSync(s, "utf8")).id, ops: [{ p: ["answers", "people", "value"], v: 3 }] }) : c)), 423);
+    await page.reload(); await page.getByText("Sent. Waiting for the assistant.").waitFor();
+
+    // It is not handed back over answers the assistant has not read.
+    add(s, { questions: [pick("early")] }); await page.locator('#map [data-q="early"]').waitFor(); assert.ok(await page.locator("#send").isDisabled());
+    const got = await wait(s, 8), note = got.match(/- `(\w+)` \(note on Group size\): Two are remote/)[1]; assert.match(got, /page is locked/);
+    assert.match(await wait(s, 5), /nothing can come/);
+    add(s, { questions: [pick("held")] }, "--hold"); await page.locator('#map [data-q="held"]').waitFor(); assert.ok(await page.locator("#send").isDisabled());
+    add(s, { replies: [{ to: note, ...words("reply") }], questions: [pick("remote", { from: note })] });
+
+    await page.getByText("The assistant replied.").waitFor(); assert.equal(await page.locator("#send").isDisabled(), false); await snap(page, "handed-back");
+    await page.locator("#turn").getByRole("button", { name: "remote" }).click(); await page.locator("#q-remote .from").getByText("Two are remote").waitFor();
+    // The answered ones are gone from the steps, and one press away.
+    const ids = async () => page.locator("#form .q").evaluateAll((l) => l.length); assert.ok(await ids());
+    const walk = async () => { while (await page.locator("#back").isEnabled()) await page.locator("#back").click(); const seen = []; for (;;) { const id = await page.locator("#form .q:not([hidden])").getAttribute("id"); seen.push(id); if ((await page.locator("#next").innerText()) !== "Next") return seen; await page.locator("#next").click(); } };
+    let seen = await walk(); assert.ok(!seen.includes("q-format") && !seen.includes("q-people") && seen.includes("q-remote"), seen.join());
+    assert.equal(await page.locator('#map [data-q="format"]').count(), 1); // still there: it opened a question that is not answered
+    await page.getByRole("button", { name: "Show answered (2)" }).click(); seen = await walk(); assert.ok(seen.includes("q-format") && seen.includes("q-people")); await page.getByRole("button", { name: "Hide answered" }).click();
+    await (await to(page, "people")).locator(".talk").getByText(/(Plain|Balanced) reply\./).waitFor();
+    // unlock hands it back with nothing to add.
+    await page.locator("#send").click(); await wait(s, 8); assert.match(qa("unlock", s), /can answer again/); await page.getByText("Sent. Waiting").waitFor({ state: "detached" });
+    await page.done().catch((e) => { if (!/423/.test(e.message)) throw e; });
+  } finally { qa("stop", s); }
+});
+
+test("the assistant can rewrite, replace, move and remove questions, and clear or set what was entered; the user sees it and can put it back", async () => {
+  const s = session("edits", "form"), page = await open(qa("start", s, "--port", "0").trim());
+  try {
+    add(s, { questions: [pick("one"), pick("two"), pick("three")] }); await page.locator('#map [data-q="three"]').waitFor();
+    for (const id of ["one", "two", "three"]) await (await to(page, id)).getByLabel("Alpha").check();
+    const x = await to(page, "people"); await x.getByRole("spinbutton").fill("24"); await x.getByRole("button", { name: "Add a note" }).click(); await x.getByPlaceholder("Side note on this question").fill("Old words"); await x.getByRole("button", { name: "Save note" }).click();
+    await page.locator("#send").click(); const note = (await wait(s, 8)).match(/- `(\w+)` \(note on/)[1];
+    // Mistakes change nothing.
+    const was = readFileSync(s, "utf8"); assert.match(refuses(s, { remove: { questions: ["nope"] }, clear: ["zip"], set: { one: "z", people: "" }, order: { questions: ["gone"] }, replies: [{ to: "ghost", ...words("r") }], questions: [pick("new", { from: "ghost" })] }), /no questions "nope"[\s\S]*reply to "ghost"[\s\S]*from names "ghost"[\s\S]*no questions "gone"[\s\S]*"zip"[\s\S]*no option "z"[\s\S]*use clear/); assert.equal(readFileSync(s, "utf8"), was);
+    add(s, { why: "The plan changed.", remove: { questions: ["three"] }, clear: ["people", note], set: { two: "b" },
+      questions: [{ id: "one", title: "Pick again?", options: [{ id: "c", label: "Gamma" }, { id: "b", label: "Beta" }] }, pick("four", { before: "one" })], order: { questions: ["two"] } });
+    await page.getByText("The assistant replied.").waitFor();
+    const S = JSON.parse(readFileSync(s, "utf8")), ids = S.questions.map((q) => q.id); assert.equal(ids[0], "two"); assert.equal(ids.indexOf("four"), ids.indexOf("one") - 1); assert.ok(!ids.includes("three"));
+    await eventually(async () => { const a = JSON.parse(readFileSync(s.replace(".json", ".answers.json"), "utf8")); assert.equal(a.answers.people.value, undefined); assert.equal(a.answers.one.value, undefined); assert.equal(a.answers.three, undefined); assert.equal(a.answers.two.value, "b"); assert.equal(a.notes.length, 0); });
+    const one = await to(page, "one"); await one.getByText("Pick again?").waitFor(); await one.getByText("The assistant cleared your answer “Alpha”.").waitFor(); assert.equal(await one.getByRole("button", { name: "Put it back" }).count(), 0); // Alpha is no longer offered
+    const people = await to(page, "people"); await people.getByText("The assistant removed your words “Old words”.").waitFor(); await snap(page, "edited"); await people.getByRole("button", { name: "Put it back" }).click(); assert.equal(await people.getByRole("spinbutton").inputValue(), "24");
+    await (await to(page, "two")).getByText("The assistant set this to “Beta”. It was “Alpha”.").waitFor(); assert.match(qa("read", s), /Pick two\?\*\* \(`two`\): Beta \(set by the assistant\)/);
+    // A cleared answer stays cleared, also for a page that remembers it.
+    await page.reload(); assert.equal(await (await to(page, "one")).locator("input:checked").count(), 0); assert.equal(await page.locator('#map [data-q="three"]').count(), 0);
+    await page.done();
+  } finally { qa("stop", s); }
+});
+
+test("the map grows out of what the user says: a comment, and the questions it led to", async () => {
+  const s = session("grown", "form"), page = await open(qa("start", s, "--port", "0").trim());
+  try {
+    const say = async (id, text) => { const x = await to(page, id); await x.getByRole("button", { name: "Add a note" }).click().catch(() => {}); if (!(await x.getByPlaceholder("Side note on this question").isVisible())) await x.getByRole("button", { name: "Add a note" }).click(); await x.getByPlaceholder("Side note on this question").fill(text); await x.getByRole("button", { name: "Save note" }).click(); };
+    await (await to(page, "format")).getByLabel("Planning the year").check(); await say("format", "But what about the remote people?"); await page.locator("#send").click();
+    const id = (await wait(s, 8)).match(/- `(\w+)` \(note on/)[1]; add(s, { questions: [pick("remote", { from: id }), pick("setup", { from: { to: "format", why: "It decides the room." } }), pick("chat", { from: { text: "Said in chat" } })] });
+    await (await to(page, "remote")).getByLabel("Beta").check(); await say("remote", "They need a camera"); await page.locator("#send").click();
+    const id2 = (await wait(s, 8)).match(/- `(\w+)` \(note on remote/)[1]; add(s, { questions: [pick("camera", { from: id2 })], clear: [id] });
+    await page.locator('#map [data-q="camera"]').waitFor(); await page.locator("#tabs").getByRole("button", { name: "Map" }).click(); await snap(page, "tree");
+    // format > its note > remote > its note > camera, and the note still shows after it was cleared.
+    const path = await page.locator('#big [data-n="camera"]').evaluate((e) => { const out = []; for (let li = e.closest("li").parentElement.closest("li"); li; li = li.parentElement.closest("li")) out.push(li.firstElementChild.dataset.n || li.firstElementChild.innerText.split("\n").pop()); return out; });
+    assert.deepEqual(path, ["They need a camera", "remote", "But what about the remote people?", "format"]);
+    // One that came from the answer itself hangs from the question, not from an option nobody took.
+    assert.equal(await page.locator('#big [data-n="setup"]').evaluate((e) => e.closest("li").parentElement.closest("li").firstElementChild.dataset.n), "format");
+    assert.equal(await page.locator('#big [data-n="chat"]').evaluate((e) => { const up = e.closest("li").parentElement.closest("li"); return up.innerText.includes("Said in chat") && !up.parentElement.closest("li"); }), true);
+    await page.locator('#big [data-n="setup"]').click(); await page.locator("#q-setup .from").getByText("It decides the room.").waitFor();
+    const out = join(dirname(s), "out"); qa("spec", s, "-o", out); const m = readFileSync(join(out, "decision-map.md"), "utf8"); assert.match(m, /\*\*Purpose\*\*[\s\S]*“But what about the remote people\?”\n +- \*\*remote\*\*[\s\S]*“They need a camera”\n +- \*\*camera\*\*/); assert.match(readFileSync(join(out, "decisions/01-shape.md"), "utf8"), /Asked because of a remark on remote: “They need a camera”/);
+    await page.done();
+  } finally { qa("stop", s); }
 });
 
 test("the server refuses other sites and missing tokens", async () => {
@@ -332,7 +418,7 @@ test("attachments over the local server: pasted, dropped and chosen, kept on dis
     await added(page); await page.reload(); x = await to(page, "outcome"); await x.locator(".clip img").evaluate((i) => i.decode()); await snap(page, "attach");
     await x.getByRole("button", { name: "Open Pasted image 1.png" }).click(); await page.locator("#copy img").waitFor(); await page.locator("#copy").getByRole("button", { name: "Close" }).click();
     await added(page); await page.getByRole("button", { name: "Send answers" }).click(); const got = await wait(s, 8);
-    assert.match(got, /\*\*Pasted-image-1\.png\*\* \(image\/png, 1 KB\) \(on: What should get better first\?, the answer\): `.*session\.files\/\w+-Pasted-image-1\.png`/); assert.match(got, /Pasted-image-2\.png.*, Plant at a glance\)/); assert.match(got, /\*\*evil-name\.csv\*\*/); assert.match(got, /\*\*site\.txt\*\* \(text\/plain, 1 KB\) \(on: a note not saved yet\): /);
+    assert.match(got, /\*\*Pasted-image-1\.png\*\* \(image\/png, 1 KB\) \(on: What should get better first\?, the answer\): `.*session\.files[\\/]\w+-Pasted-image-1\.png`/); assert.match(got, /Pasted-image-2\.png.*, Plant at a glance\)/); assert.match(got, /\*\*evil-name\.csv\*\*/); assert.match(got, /\*\*site\.txt\*\* \(text\/plain, 1 KB\) \(on: a note not saved yet\): /);
     const f = await spec(page, "decisions/01-purpose.md"); await f.getByRole("button", { name: "Pasted-image-1.png" }).click(); await f.locator("img").evaluate((i) => i.decode()); await snap(page, "attach-spec");
     const out = join(dirname(s), "out"); qa("spec", s, "-o", out); assert.deepEqual(readdirSync(join(out, "attachments")).sort(), ["Pasted-image-1.png", "Pasted-image-2.png", "Pasted.txt", "clip.mp4", "evil-name.csv", "site.txt"].sort()); assert.equal(readFileSync(join(out, "attachments/clip.mp4")).length, 3e6); assert.equal(existsSync(join(dirname(s), "..", "evil name.csv")), false);
     // The file route needs the token, gives parts of a film, and never opens an unknown type.
@@ -362,7 +448,7 @@ test("attachments say which field they were added in: an option, a note, an idea
     await part(); assert.equal(await z.locator(".pop .clip").count(), 0); await paste(page, "#zoom .pop textarea", pic("part.png")); await z.locator(".pop").getByText("part.png").waitFor(); if (shots) await page.screenshot({ path: join(shots, "fields-mock.png") }); await z.locator(".pop textarea").fill("Too small"); await z.locator(".pop").getByRole("button", { name: "Save" }).click(); await z.locator(".pins").getByText("(1 file)").waitFor();
     await paste(page, "#zoom .panel label:nth-of-type(1) textarea", pic("screen.png")); await z.getByText("screen.png").waitFor(); await z.getByLabel("Comment on all of them").evaluate((e) => { e.id = "all"; }); await paste(page, "#all", pic("all.png")); await z.getByText("all.png").waitFor(); await z.locator(".done").click();
     await page.getByRole("button", { name: "Side note" }).click(); await paste(page, "#nt", pic("loose.png")); await page.locator("#notes").getByText("loose.png").waitFor(); await page.locator("#count").getByText("Adding 1 file…").waitFor(); await page.locator("#nt").fill("For later"); await page.locator("#notes").getByRole("button", { name: "Save note" }).click();
-    await added(page); await page.getByRole("button", { name: "Send answers" }).click(); await page.locator("#count").getByText(/^Sent/).waitFor(); const got = await wait(s, 8), on = (n) => (got.match(new RegExp(`\\*\\*${n}\\.png\\*\\* \\(.*?\\) \\(on: (.*)\\): `)) || [, "missing"])[1];
+    await added(page); await page.getByRole("button", { name: "Send answers" }).click(); await page.locator("#count").getByText(/^Sent/).waitFor(); const got = await wait(s, 8); qa("unlock", s); await page.getByText("Sent. Waiting").waitFor({ state: "detached" }); const on = (n) => (got.match(new RegExp(`\\*\\*${n}\\.png\\*\\* \\(.*?\\) \\(on: (.*)\\): `)) || [, "missing"])[1];
     const Q = "What should get better first?, ", H = JSON.parse(readFileSync(s)).questions.find((q) => q.id === "home").title;
     assert.deepEqual(["opt", "whole", "note", "idea", "ask", "gone", "part", "screen", "all", "loose"].map(on), [`${Q}Reporting a fault is quick`, `${Q}the answer`, `${Q}the note “Like the old board”`, `${Q}the idea “(See the attachment)”`, `${Q}the question asked, “Like this one?”`, "missing", `${H}, Plant at a glance, the comment on the part “Torque drifting”`, `${H}, Plant at a glance`, `${H}, all of the mockups`, "the note “For later”"]);
     const f = await spec(page, "decisions/01-purpose.md"); await f.getByText("note.png: the note “Like the old board”").waitFor(); await f.getByRole("button", { name: "note.png" }).click(); await f.getByText("Attached to First goal: the note “Like the old board”.").waitFor();
@@ -386,7 +472,7 @@ test("one press on Send counts once, on a slow network", async () => {
   const s = session("once", "think"), page = await open(qa("start", s, "--port", "0").trim());
   await page.route(/\/api\/answers/, async (r) => { await new Promise((ok) => setTimeout(ok, 500)); await r.continue(); });
   try {
-    await (await to(page, "wrong")).getByLabel("Goods stand in the aisles").check(); await page.locator("#send").click(); await page.locator("#count").getByText(/^Sent/).waitFor(); assert.match(await wait(s, 8), /Goods stand/);
+    await (await to(page, "wrong")).getByLabel("Goods stand in the aisles").check(); await page.locator("#send").click(); await page.locator("#count").getByText(/^Sent/).waitFor(); assert.match(await wait(s, 8), /Goods stand/); qa("unlock", s); await page.getByText("Sent. Waiting").waitFor({ state: "detached" });
     await (await to(page, "nothing")).getByLabel("We lose orders").check(); await page.waitForTimeout(600); await (await to(page, "oldstock")).getByLabel("Very little").check(); await page.waitForTimeout(1800); assert.match(await wait(s, 0), /Nothing new/);
     await page.locator("#send").click(); await page.locator("#count").getByText(/^Sent/).waitFor(); const got = await wait(s, 8); assert.match(got, /We lose orders/); assert.match(got, /Very little/); await page.done();
   } finally { qa("stop", s); }
@@ -395,8 +481,9 @@ test("one press on Send counts once, on a slow network", async () => {
 test("attachments in a Claude artifact go to its storage, and a plain file says to hand them over", async () => {
   const s = session("assets", "app"), html = file(qa("build", s).trim());
   let page = await open(html, { init: () => {
-    const docs = window.docs = {}, up = window.up = [], gone = window.gone = [], snapOf = (p) => ({ exists: !!docs[p], data: () => docs[p] });
-    const db = { doc: (p) => ({ get: async () => snapOf(p), set: async (d) => { docs[p] = structuredClone(d); }, onSnapshot: (f) => f(snapOf(p)) }) };
+    const subs = {}, docs = window.docs = {}, up = window.up = [], gone = window.gone = [], snapOf = (p) => ({ exists: !!docs[p], data: () => docs[p] });
+    const db = { doc: (p) => ({ get: async () => snapOf(p), set: async (d) => { docs[p] = structuredClone(d); }, onSnapshot: (f) => { subs[p] = f; f(snapOf(p)); } }) };
+    window.agent = (p, d) => { docs[p] = d; subs[p]?.(snapOf(p)); };
     const assets = { upload: async (b) => { if (/zip/.test(b.type)) throw Object.assign(new Error("This kind of file is not supported."), { code: "unsupported_type" }); up.push(b.name); return { id: `as${up.length}`, url: "" }; }, delete: async (i) => gone.push(i) };
     window.claude = { use: async (n) => ({ db, assets })[n] || null };
   } });
@@ -405,6 +492,7 @@ test("attachments in a Claude artifact go to its storage, and a plain file says 
   await page.getByRole("button", { name: "Send answers" }).click(); await eventually(async () => assert.equal(await page.evaluate('docs["answers/main"].files[0].asset'), "as1"));
   const a = join(dirname(s), "a.json"); writeFileSync(a, JSON.stringify(await page.evaluate('docs["answers/main"]'))); assert.match(qa("read", s, "--answers", a), /Pasted-image-1\.png.*: asset `as1`/);
   const out = join(dirname(s), "out"), miss = qa("spec", s, "--answers", a, "-o", out).match(/read asset as1, save it as (.+?), then/)[1]; mkdirSync(dirname(miss)); writeFileSync(miss, Buffer.from(PNG, "base64")); qa("spec", s, "--answers", a, "-o", out); assert.ok(existsSync(join(out, "attachments/Pasted-image-1.png")));
+  qa("unlock", s); await page.evaluate((d) => window.agent("session/main", d), JSON.parse(qa("inline", s))); await page.getByText("Sent. Waiting").waitFor({ state: "detached" }); await to(page, "outcome");
   await x.getByRole("button", { name: "Remove Pasted image 1.png" }).click(); await eventually(async () => assert.deepEqual(await page.evaluate("gone"), ["as1"])); await page.done();
 
   page = await open(html); x = await to(page, "outcome"); await paste(page, "body", [["image.png", "image/png", PNG]]); await x.getByText("Add it to the chat yourself.").waitFor(); await x.getByRole("button", { name: "Copy image" }).waitFor();
@@ -425,10 +513,13 @@ test("a Claude artifact: answers go to its database, questions arrive from it, c
   await (await to(page, "people")).locator("input").fill("41");
   await page.getByRole("button", { name: "Send answers" }).click();
   await eventually(async () => assert.equal(await page.evaluate('docs["answers/main"].answers.people.value'), 41));
-  assert.ok(await page.evaluate('docs["answers/main"].sent.rev'));
+  const sent = await page.evaluate('docs["answers/main"].sent.rev'); assert.ok(sent); await page.getByText("Sent. Waiting for the assistant.").waitFor(); assert.equal(await page.locator("#form").evaluate((e) => e.inert), true);
+  // The agent keeps what it read, so add knows which sending it hands back; the page applies its changes.
+  const copy = join(dirname(s), "copy.json"); writeFileSync(copy, JSON.stringify(await page.evaluate('docs["answers/main"]'))); qa("read", s, "--answers", copy); add(s, { clear: "people" }); const back = JSON.parse(qa("inline", s)); assert.equal(back.opened, sent);
+  await page.evaluate((d) => window.agent("session/main", d), back); await page.getByText("Sent. Waiting").waitFor({ state: "detached" }); await (await to(page, "people")).getByText("The assistant cleared your answer “41 people”.").waitFor(); await eventually(async () => assert.equal(await page.evaluate('docs["answers/main"].answers.people.value'), undefined));
   { const b = await to(page, "budget"); await b.getByPlaceholder("What is unclear?").fill("Tax?"); await b.getByRole("button", { name: "Ask", exact: true }).click(); }
   await page.locator("#q-budget").getByText("Yes, everything.").waitFor();
-  const more = JSON.parse(readFileSync(s, "utf8")); more.questions.push({ id: "town", type: "short", title: "Which town?" });
+  const more = structuredClone(back); more.questions.push({ id: "town", type: "short", title: "Which town?" });
   await page.evaluate((d) => window.agent("session/main", d), more); await to(page, "town"); await page.done();
 });
 
