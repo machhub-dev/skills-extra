@@ -1,6 +1,6 @@
 # MACHHUB Extra skills (machhub-dev/skills-extra)
 
-Optional [Agent Skills](https://agentskills.io) for building on MACHHUB, beyond the core set in [machhub-dev/plugins](https://github.com/machhub-dev/plugins). Install the core skills first: these build on them.
+Optional [Agent Skills](https://agentskills.io) for building on MACHHUB, beyond the core set in [machhub-dev/plugins](https://github.com/machhub-dev/plugins). For the SCADA skills, install the core set first: they build on it. The Q&A skills work on their own.
 
 ## SCADA on the MACHHUB runtime
 
@@ -16,6 +16,25 @@ Four skills for building SCADA as a hosted MACHHUB app, from a basic operator sc
 The skills ship templates (a framework-free HMI core in TypeScript, Svelte 5 components, test specs) and scripts. They ship no symbol artwork: apps fetch it from its public sources at pinned commits.
 
 Needs `@machhub-dev/sdk-ts` with `sdk.alarms`, `sdk.tag.onConnectionChange` and value quality on `subscribe` (newer than 2.0.0-next.0). On an older SDK the screens still run, without alarms or quality.
+
+## Interactive Q&A and brainstorming
+
+Four skills that replace a wall of questions in chat with a page in the platform's built-in browser. They work in Claude, ChatGPT or Codex, and Gemini or Antigravity.
+
+| Skill | For |
+|---|---|
+| [`interactive-qa`](skills/interactive-qa/SKILL.md) | The page and how to run it: forms (short and long text, single and multiple choice, number, date, time, datetime), one question at a time with a sidebar to ask, note or suggest, attachments by paste, drop or picker, changes of mind, explanations from plain to verbose, a diagram or picture where words fall short, a live decision map, and the final spec as a folder of Markdown files. |
+| [`decision-map`](skills/decision-map/SKILL.md) | Decisions that hang together: branches, paths not taken, what to check again after a change, and the record at the end. |
+| [`brainstorm-board`](skills/brainstorm-board/SKILL.md) | Brainstorming on a sticky-note board, in clear steps: frame, list every idea, have the assistant rate, sort and group them, then decide. |
+| [`app-brainstorm`](skills/app-brainstorm/SKILL.md) | Planning an app, on MACHHUB by default, with at least three UI mockups in MACHHUB's design system to compare, comment on part by part, and mix. |
+
+The last three need `interactive-qa` installed. Answers return to the agent live from a local page (needs Node 18+), through a Claude artifact's database, or by copy and paste from a single HTML file. Try it:
+
+```bash
+node skills/interactive-qa/scripts/qa.mjs start skills/app-brainstorm/templates/app-brainstorm.json --open
+```
+
+Add `--share` to fill in one board together with people on the same network. It prints a second link for them. Anyone with that link can read and change the answers, and the connection is not encrypted, so use it on a network you trust.
 
 ## Install
 
@@ -48,7 +67,19 @@ cd tests/app && npm ci && npx playwright install chromium && cd ../..
 node scripts/test-templates.mjs --fetch
 ```
 
-`validate.mjs` checks the skills' frontmatter, every relative link in their markdown, and the manifests. `test-templates.mjs` lays the templates out in `tests/app` as the skills tell an agent to, then typechecks them, builds the Artifact mimic, runs the skills' own Playwright specs on the simulator, and (with `--fetch`) fetches and fits real symbols. CI runs both on every push; tags `v*` publish zips. Releasing works as in the core repo: bump `version` in the three versioned manifests, then tag.
+```bash
+node scripts/test-qa.mjs
+```
+
+`validate.mjs` checks the skills' frontmatter, every relative link in their markdown, and the manifests. `test-templates.mjs` lays the templates out in `tests/app` as the skills tell an agent to, then typechecks them, builds the Artifact mimic, runs the skills' own Playwright specs on the simulator, and (with `--fetch`) fetches and fits real symbols. `test-qa.mjs` drives the Q&A page in a browser through each way it returns answers. CI runs all three on pull requests and on `main`; tags `v*` publish zips. Releasing works as in the core repo: bump `version` in the four versioned manifests, then tag.
+
+To list the plugin in a public directory:
+
+| Directory | Submit | What it takes |
+|---|---|---|
+| Claude | [claude.ai/directory/manage](https://claude.ai/directory/manage) | This repository, which must be public by then, and a paid plan |
+| OpenAI (ChatGPT and Codex) | [platform.openai.com/plugins](https://platform.openai.com/plugins) | `machhub-extra-plugin.zip` from the release, as a verified business |
+| Google Antigravity | [Partner intake form](https://antigravity.google/docs/build-plugins/#publish-to-the-antigravity-marketplace) | This repository, after `agy plugin validate .` |
 
 ## Licence
 

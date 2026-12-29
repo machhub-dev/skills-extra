@@ -1,0 +1,66 @@
+{
+  "v": 1,
+  "id": "team-offsite",
+  "title": "Plan the team offsite",
+  "goal": "Settle the format, date and budget so bookings can start.",
+  "tone": "balanced",
+  "groups": [
+    { "id": "shape", "title": "Shape", "about": "What kind of offsite this is." },
+    { "id": "details", "title": "Details" }
+  ],
+  "questions": [
+    {
+      "id": "format", "group": "shape", "type": "single", "topic": "Purpose", "title": "What is the offsite for?",
+      "clarify": {
+        "plain": "This decides everything else: where you go, how long, and what it costs.",
+        "balanced": "The purpose decides how the days are split. Planning needs a quiet room for most of the day, a get-together needs free time, and training needs someone to run it. Place, length and cost follow from that.",
+        "verbose": "The purpose sets the ratio of working sessions to shared time, and almost everything else follows from it. A planning offsite needs a quiet room with screens for most of the day. A get-together needs activities and free time. Training needs a facilitator, who often has to be booked first."
+      },
+      "options": [
+        { "id": "plan", "label": "Planning the year", "hint": "Mostly working sessions", "recommended": true },
+        { "id": "bond", "label": "Getting to know each other", "hint": "Mostly shared activities" },
+        { "id": "train", "label": "Training", "hint": "Led by someone from outside" }
+      ]
+    },
+    {
+      "id": "trainer", "group": "shape", "type": "short", "topic": "Trainer", "title": "Who should lead the training?",
+      "clarify": { "plain": "A name or a kind of person is enough.", "balanced": "Name someone if you have them in mind, or describe the skill you need and we search for it. Good trainers are booked weeks ahead, so this can affect the date.", "verbose": "Name a provider if you have one in mind. If not, describe the skill you need, such as “someone who has run negotiation training for engineers”, and it becomes the search brief. Good facilitators are often booked six weeks ahead, so this can decide the date." },
+      "showIf": { "q": "format", "is": "train" }
+    },
+    {
+      "id": "needs", "group": "shape", "type": "multi", "topic": "Place needs", "title": "What does the place need?", "max": 3,
+      "clarify": { "plain": "Pick what you could not do without.", "balanced": "A venue without these is dropped, however good the rest is. Each one shortens the list and tends to raise the price, so pick up to three.", "verbose": "These are hard requirements: a venue without them is dropped, however good the rest is. Each one shortens the list and tends to raise the price, so pick up to three. For example, overnight rooms usually rule out city venues, while breakout rooms rule out most restaurants and resorts." },
+      "options": [
+        { "id": "rooms", "label": "Breakout rooms" },
+        { "id": "stay", "label": "Rooms to stay overnight" },
+        { "id": "outdoor", "label": "Outdoor space" },
+        { "id": "access", "label": "Step-free access" }
+      ]
+    },
+    {
+      "id": "people", "group": "details", "type": "number", "topic": "Group size", "title": "How many people?", "unit": "people", "min": 2, "max": 200, "step": 1,
+      "clarify": { "plain": "A good guess is fine. You can change it later.", "balanced": "The number sets the size of the room and most of the cost. Your best guess is enough now; venues usually want a firm count about two weeks before.", "verbose": "The number sets the room capacity and is multiplied into food, travel and overnight costs. Venues usually ask for a firm count about two weeks before, and often charge for no-shows. Enter your best guess now; if it moves by more than a fifth, look at the budget again." }
+    },
+    {
+      "id": "budget", "group": "details", "type": "number", "topic": "Total budget", "title": "What is the total budget?", "unit": "MYR", "min": 0,
+      "clarify": { "plain": "Everything included: place, food and travel.", "balanced": "This is the limit for everything: place, food, travel, activities and tax. Keep about 10% back for surprises. If the group grows, look at it again.", "verbose": "This is the all-in limit: venue, catering, transport, activities and tax, with about 10% kept back for surprises. If the purpose or the group size changes, this figure has to be checked again. For example, 24 people for two days at 600 per person per day comes to 28,800 before travel." },
+      "dependsOn": ["people", "format"]
+    },
+    {
+      "id": "day", "group": "details", "type": "date", "topic": "First day", "title": "Which day should it start?",
+      "clarify": { "plain": "The first day, even if people arrive the night before.", "balanced": "The first day with a session on it, not the evening people arrive. Larger groups need four to six weeks of notice, and midweek is often cheaper than near a weekend.", "verbose": "The first day with a session on it, not the evening people arrive. Venues for more than 20 people usually need four to six weeks of notice. Avoid public holidays and school holidays, when prices rise and people are away. A midweek start is often cheaper than one that touches a weekend." }
+    },
+    {
+      "id": "start", "group": "details", "type": "time", "topic": "Start time", "title": "What time does the first session begin?", "optional": true,
+      "clarify": { "plain": "Leave time for people to travel in.", "balanced": "When the first session begins, not when people arrive. Starting early gains a session, but may mean paying for an extra night. You can settle it with the venue later.", "verbose": "This is when the first session begins, local time at the venue, not when people arrive. If most people travel that morning, allow two hours plus time to check in. An early start gains a session, but may mean paying for an extra night. You can leave this open and settle it with the venue." }
+    },
+    {
+      "id": "deadline", "group": "details", "type": "datetime", "topic": "Book by", "title": "When must the booking be confirmed?", "optional": true,
+      "clarify": { "plain": "The last moment you can still say yes or no.", "balanced": "Venues often hold a date for a week or two without payment. Put the last moment you can say no at no cost, so approvals can be done before it. Leave it empty if there is no hold.", "verbose": "Venues often hold a date for one or two weeks without payment. After that, the hold lapses or a deposit is due. Put the last date and time at which you can still say no at no cost, so that the approvals can be planned backwards from it. Leave it empty if there is no hold yet." }
+    },
+    {
+      "id": "avoid", "group": "details", "type": "long", "topic": "Avoid this time", "title": "What went wrong last time?", "optional": true,
+      "clarify": { "plain": "Anything you do not want to repeat.", "balanced": "Think of what went wrong last time: a packed agenda, a long drive, no time to talk. Each point becomes a rule for the plan, so be specific.", "verbose": "List what you would not repeat: a packed agenda, a long drive, a room without daylight, no time to talk. Each point becomes a constraint on the plan and is checked against the venue and the agenda. Be specific: “the last session ran until 7 pm” helps more than “too long”." }
+    }
+  ]
+}

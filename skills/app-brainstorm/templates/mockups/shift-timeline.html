@@ -1,0 +1,14 @@
+<style>
+main{padding:32px}.t{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:24px}.h,.p{display:grid;grid-template-columns:130px repeat(8,1fr)}
+.h{padding:12px 0;background:var(--surface)}.h span,.p>b{padding-left:20px}.h span+span{padding-left:4px}.p{border-top:1px solid var(--line);min-height:120px;align-items:center}
+.j{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-right:6px;background:var(--surface);min-height:84px;line-height:1.4}.j b{display:block}.j.down{border:2px solid var(--fault);background:var(--bg)}.j.wait{border-color:var(--warning)}
+.n{margin-top:32px}.n .j{max-width:300px;border-style:dashed;margin-top:12px}
+@media(max-width:767px){main{padding:20px 16px}.h{display:none}.p{display:block;padding:16px}.p>b{padding:0}.j{margin:8px 0 0}}
+</style>
+<div class="bar"><div class="brand">MACHHUB</div><div class="grow">Maintenance</div><div class="btn">Report a fault</div></div>
+<main><div class="row"><h1 class="grow">Morning shift, Tuesday</h1><span class="tab on">Today</span><span class="tab">This week</span></div>
+<div class="t"><div class="h mono muted"><span></span><span>07</span><span>08</span><span>09</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span></div>
+<div class="p"><b>Aina</b><div class="j" style="grid-column:2/4"><b>Case packer</b>Belt check</div><div class="j down" style="grid-column:4/6"><b>Filler 2</b>Seal leaking<br><span class="state fault">Down 42 min</span></div><div class="j" style="grid-column:7/9"><b>Conveyor B</b>Grease</div></div>
+<div class="p"><b>Ravi</b><div class="j" style="grid-column:3/5"><b>Labeller</b>New roll guide</div><div class="j wait" style="grid-column:6/9"><b>Capper 1</b>Torque drifting<br><span class="state warning">Part due at 11:00</span></div></div>
+<div class="p"><b>Mei</b><div class="j" style="grid-column:2/6"><b>Wrapper</b>Monthly service</div></div></div>
+<div class="n"><h2>Not assigned</h2><div class="j"><b>Palletiser</b>Sensor misreads</div></div></main>

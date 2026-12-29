@@ -1,0 +1,50 @@
+{
+  "v": 1,
+  "id": "fewer-stockouts",
+  "title": "Stop running out of spare parts",
+  "goal": "Choose the one idea to try this month.",
+  "kind": "brainstorm",
+  "tone": "plain",
+  "groups": [
+    { "id": "frame", "title": "Frame", "about": "Agree on the problem before looking for answers." },
+    { "id": "sort", "title": "Board", "about": "List ideas, get them rated, then decide." }
+  ],
+  "questions": [
+    {
+      "id": "problem", "group": "frame", "type": "single", "topic": "Problem", "title": "Which problem hurts most?",
+      "clarify": { "plain": "We solve this one first. The others wait.", "balanced": "This sets what we measure and which ideas count. The problems are related, but each needs a different fix, so solving one rarely solves the others.", "verbose": "The choice sets what we measure and which ideas count. Empty shelves point to stock levels and reorder rules. Parts that cannot be found point to labels, locations and counting. Rush orders point to planning and supplier terms. The three are related, but a fix for one rarely fixes the others." },
+      "options": [
+        { "id": "empty", "label": "The shelf is empty when we need a part" },
+        { "id": "find", "label": "The part is there but nobody finds it" },
+        { "id": "rush", "label": "We pay too much for rush orders" }
+      ]
+    },
+    {
+      "id": "success", "group": "frame", "type": "short", "topic": "Sign of success", "title": "How will you know it worked?",
+      "clarify": { "plain": "One thing you could count or see.", "balanced": "Name something you can count today and again later, with a date. A clear number shows whether the effort paid off, and lets you stop an idea that does not work.", "verbose": "Name something that can be counted today and again later, with a date. For example, “line stops caused by a missing part: 6 in January, 2 or fewer in March”. A clear measure lets you stop an idea that does not work, and shows whether the effort paid off." },
+      "placeholder": "For example: no line stops for a missing part in March"
+    },
+    {
+      "id": "limit", "group": "frame", "type": "multi", "topic": "Limits", "title": "What must the winner respect?",
+      "clarify": { "plain": "Rules we cannot break, so we drop ideas that do.", "balanced": "An idea that breaks one of these is dropped or changed until it fits. Each limit removes options, so choose only the ones that are truly fixed.", "verbose": "These are limits that no idea may break, whatever it promises. An idea that breaks one is dropped or changed until it fits. Choose only true limits: each one removes options. For example, “the ERP stays the official record” rules out a separate stock list, but still allows a scan app that writes to the ERP." },
+      "options": [
+        { "id": "nobudget", "label": "No new budget this quarter" },
+        { "id": "nohire", "label": "No extra work for technicians" },
+        { "id": "erp", "label": "The ERP stays the official stock record" }
+      ]
+    },
+    {
+      "id": "ideas", "group": "sort", "type": "ideas", "topic": "Ideas", "title": "Which ideas are worth a closer look?",
+      "clarify": { "plain": "Add every idea you have. You get them back rated, then you decide.", "balanced": "First list everything, without judging. The assistant then rates, sorts and groups the ideas. The rating is a second opinion: you mark each idea yourself and make the final choice.", "verbose": "First list everything, without judging; an odd idea often leads to a good one. The assistant then scores each idea from 1 to 5 against your problem and limits, says why, recommends one or two, and groups those that solve the same thing. Treat that as a second opinion. You mark each idea keep, maybe or drop, and choose the final one from those you kept." },
+      "dependsOn": ["problem"],
+      "options": [
+        { "id": "minmax", "label": "Set a minimum for the 20 parts that stop a line", "hint": "Small start, fast result" },
+        { "id": "scan", "label": "Scan a code when you take a part", "hint": "The count is always right" },
+        { "id": "kit", "label": "Pack parts into kits per planned job", "hint": "Moves the check to before the job" },
+        { "id": "vendor", "label": "Let the supplier fill the shelf", "hint": "Less work, less control" },
+        { "id": "share", "label": "Share stock with the plant next door", "hint": "Cheap cover for rare parts" },
+        { "id": "none", "label": "Hold no spares for anything delivered in a day", "hint": "The opposite approach" }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   "name": "machhub-extra",
   "displayName": "MACHHUB Extra",
   "version": "0.1.0",
-  "description": "SCADA on MACHHUB: HMI screens, P&ID graphics, animation and SVG symbols.",
+  "description": "SCADA on MACHHUB: HMI screens, P&ID graphics, animation and SVG symbols. Interactive Q&A, decision maps, brainstorming and UI mockups.",
   "author": {
     "name": "Intellogic Technology Sdn Bhd"
   },
@@ -12,7 +12,7 @@
   "license": "MPL-2.0",
   "logo": "assets/machhub-icon.png",
   "category": "developer-tools",
-  "keywords": ["machhub", "scada", "hmi", "p&id", "isa-101", "svg", "animation", "uns", "mqtt", "sveltekit"],
+  "keywords": ["machhub", "scada", "hmi", "p&id", "isa-101", "svg", "animation", "uns", "mqtt", "sveltekit", "questionnaire", "brainstorming", "decision-map", "mockups"],
   "tags": ["iiot", "scada", "frontend"],
   "skills": "./skills/"
 }

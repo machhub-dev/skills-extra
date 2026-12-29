@@ -1,0 +1,81 @@
+{
+  "v": 1,
+  "id": "maintenance-requests",
+  "title": "Maintenance requests app",
+  "goal": "Decide what the first version does and looks like, built on MACHHUB.",
+  "kind": "app",
+  "tone": "plain",
+  "groups": [
+    { "id": "purpose", "title": "Purpose" },
+    { "id": "data", "title": "Data" },
+    { "id": "screens", "title": "Screens", "about": "Same content in each mockup, arranged in a different way." },
+    { "id": "delivery", "title": "Delivery" }
+  ],
+  "questions": [
+    {
+      "id": "outcome", "group": "purpose", "type": "single", "topic": "First goal", "title": "What should get better first?",
+      "clarify": { "plain": "The first version does this one job well.", "balanced": "This picks the main job of the first version, and so its first screen. Quick reporting helps operators, planning helps the planner, and seeing what is down helps the shift lead. The other two can follow later.", "verbose": "This picks the main workflow, and with it the first screen and the number the release is judged on. Quick reporting is measured in seconds per report. Planning is measured in jobs finished on time. Seeing what is down is measured in minutes until someone reacts. The other two can follow in a later version." },
+      "options": [
+        { "id": "report", "label": "Reporting a fault is quick", "hint": "Operators on the floor" },
+        { "id": "plan", "label": "Work is planned and shared out", "hint": "The maintenance planner" },
+        { "id": "see", "label": "Everyone sees what is down", "hint": "Shift leads and managers" }
+      ]
+    },
+    {
+      "id": "device", "group": "purpose", "type": "single", "topic": "Main device", "title": "Where will people mostly use it?",
+      "clarify": { "plain": "This decides the size of buttons and how much fits on a screen.", "balanced": "We design for this one first; the others will still work. A phone suits people who move around, a shared tablet needs large buttons, and a desktop has room for lists and planning.", "verbose": "The main device sets the size of the controls and how much fits on one screen. A phone suits people who move around, with one task at a time. A shared tablet needs large buttons and a quick way to switch users. A desktop fits lists and planning side by side. The other sizes will still work, but are not designed first." },
+      "options": [
+        { "id": "phone", "label": "Phone" },
+        { "id": "tablet", "label": "Shared tablet or panel on the line" },
+        { "id": "desk", "label": "Desktop" }
+      ]
+    },
+    {
+      "id": "source", "group": "data", "type": "multi", "topic": "How requests start", "title": "How does a request start?",
+      "figure": { "flow": ["Something starts it", "Request", { "plain": "Someone is told", "verbose": "Assigned, technician notified in the app" }, "Fixed and closed"], "here": 0, "alt": "A request starts, someone is told, and it is fixed and closed. This question is about the start." },
+      "clarify": { "plain": "By a person, by the machine, or both.", "balanced": "A person fills in a short form, or the machine reports its own fault. A schedule covers planned service. You can combine them, but then the app has to avoid two requests for the same fault.", "verbose": "A form lets a person create the request, which is stored as a record in a MACHHUB collection. A machine signal means a tag in the namespace changes, for example a fault bit going to 1, and a MACHHUB process creates the request. A schedule does the same at fixed times, for planned service. You can combine them, but each one adds rules against duplicates." },
+      "options": [
+        { "id": "form", "label": "Someone fills in a form", "recommended": true },
+        { "id": "tag", "label": "A machine signal raises it", "hint": { "plain": "The machine reports its own fault", "verbose": "UNS tag change starts a process" } },
+        { "id": "schedule", "label": "On a schedule", "hint": { "plain": "Every week, every month", "verbose": "Cron-triggered process" } }
+      ]
+    },
+    {
+      "id": "signal", "group": "data", "type": "short", "topic": "Machine signal", "title": "Which machine signal should raise a request?",
+      "clarify": { "plain": "The name on the machine's screen is fine.", "balanced": "We need to know which signal means a fault, and at what value. The name on the machine's screen is enough for now. If it flickers, we add a short delay so one fault does not create many requests.", "verbose": "MACHHUB needs the exact topic of the tag in the namespace and the value that means a fault, for example “Filling/Filler2/Status = 3”. The name on the machine's screen is enough for now; the topic can be looked up later. Signals that flicker need a delay, such as 30 seconds, or they create many requests for one fault." },
+      "showIf": { "q": "source", "has": "tag" }
+    },
+    {
+      "id": "roles", "group": "data", "type": "multi", "topic": "Who may close", "title": "Who may close a request?",
+      "clarify": { "plain": "Everyone else can still see it.", "balanced": "Closing a request says the machine is safe to use again. Letting technicians close their own work is fast. Having the shift lead do it adds a second check, but requests stay open longer.", "verbose": "Closing says that the work is done and the machine is safe to use, so it should be limited. In MACHHUB it becomes an action in the permissions, given to one or more groups. If technicians close their own work, it is fast. If the shift lead closes it, there is a second check, but requests can stay open after a shift ends." },
+      "options": [
+        { "id": "tech", "label": "The technician who did the work" },
+        { "id": "lead", "label": "The shift lead" },
+        { "id": "planner", "label": "The maintenance planner" }
+      ]
+    },
+    {
+      "id": "home", "group": "screens", "type": "mockup", "topic": "Home screen", "title": "Which home screen fits best?", "device": "desktop", "cssFile": "mockups/machhub.css",
+      "clarify": { "plain": "Pick the one you would want open all day. You can borrow parts of the others.", "balanced": "This is what people see first. One puts machines up front, one puts jobs up front, and one shows who does what and when. Open each, click any part that does not fit, and say why.", "verbose": "This decides what people see first and how the app is organised. Status first puts the machines up front and suits a shared screen. Queue first puts the jobs up front and suits whoever hands out work. Time first shows who does what and when. Open each one, click any part that does not fit and say why; parts can be combined in the next round." },
+      "dependsOn": ["outcome", "device"],
+      "options": [
+        { "id": "board", "label": "Plant at a glance", "hint": "Machines first. What is down stands out.", "file": "mockups/plant-board.html", "pros": ["Seen from across the room"], "cons": ["Shows little about each job"] },
+        { "id": "queue", "label": "Work queue", "hint": "Jobs first. Pick one, see everything about it.", "file": "mockups/work-queue.html", "pros": ["Fast for whoever hands out work"], "cons": ["Needs a wide screen"] },
+        { "id": "shift", "label": "Shift timeline", "hint": "Time first. Who does what, and when.", "file": "mockups/shift-timeline.html", "pros": ["Overlaps are easy to spot"], "cons": ["Only as good as the estimates"] }
+      ]
+    },
+    {
+      "id": "surface", "group": "delivery", "type": "single", "topic": "App or dashboard", "title": "Does it need its own app?",
+      "clarify": { "plain": "A ready-made dashboard is quicker. An app can do more.", "balanced": "A dashboard shows live values and charts, and can be ready within days. An app can also have forms, steps and photos, but takes longer to build. If people need to enter or approve anything, choose the app.", "verbose": "A MACHHUB dashboard shows live values, charts and tables, and is set up without code, often within a day. A MACHHUB app is a web app built on the MACHHUB SDK; it can have forms, steps, photos and its own screens, and takes longer to build and maintain. If people need to enter or approve anything, choose the app." },
+      "other": false,
+      "options": [
+        { "id": "app", "label": "A MACHHUB app", "hint": "Forms, steps and custom screens", "recommended": true },
+        { "id": "dash", "label": "A MACHHUB dashboard", "hint": "Live values, charts and tables only" }
+      ]
+    },
+    {
+      "id": "pilot", "group": "delivery", "type": "date", "topic": "Pilot start", "title": "When should the first line start using it?",
+      "clarify": { "plain": "One line first, then the rest.", "balanced": "One line starts using it for real work on this day, and the others follow once it runs well. An earlier date means a smaller first version. Avoid a week with a shutdown or an audit.", "verbose": "This is the day one line starts using it for real work, with the others to follow once it runs well. The date limits how much fits into the first version: two weeks allow one main screen and a form, six weeks allow planning and reports too. Avoid a week with a shutdown or an audit, when nobody has time to give feedback." }
+    }
+  ]
+}
