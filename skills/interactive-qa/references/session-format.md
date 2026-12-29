@@ -38,7 +38,7 @@ Every question has `id`, `type`, `title` and `clarify`. All should have a `topic
 | `date` | A calendar, or typed: `4 Mar 2027` | `min`, `max` as `2027-03-04` | `2027-03-04` |
 | `time` | Hours and minutes to tap, or typed: `9:30`, `2pm` | `min`, `max` as `09:30` | `09:30` |
 | `datetime` | Both | `min`, `max` as `2027-03-04T09:30` | `2027-03-04T09:30`, in the user's time zone, which the answers name |
-| `ideas` | Keep, maybe or drop for each; they can add their own | `options` | `{"<idea id>": "keep"}` |
+| `ideas` | A board of sticky notes: add, drag into named groups, mark keep, maybe or drop | `options` | `{"<idea id>": "keep"}`; groups, order and reasons are in `board` beside it |
 | `mockup` | Live previews side by side, at desktop, tablet and phone size | `options` with `html` or `file`; `css` or `cssFile` shared by all; `device` | option id |
 
 An option has `id` and `label`, and may have `hint` (text, or `plain` and `verbose`), `pros`, `cons`, `recommended` and, for `single` and `multi`, `figure`.
@@ -84,6 +84,7 @@ Use `"other"` as the value for "Something else".
 - **Change of mind.** Replacing an answer after moving on, or after sending, keeps the old one, asks for a reason (optional) and flags the answers that depended on it. "Put it back" undoes it.
 - **Notes and other ideas**, on a question or loose. "Not sure yet" parks a question without losing the answer.
 - **Comments on mockups**, on a clicked part, on a whole screen, or on all of them. They are sent whether or not a mockup is chosen.
+- **The board** of an `ideas` question: notes can be dragged, or moved with the list on each note on a phone or by keyboard. Groups, marks and reasons go into the map and the spec.
 - **One question at a time**, with Back and Next. The map and the steps lead back to any earlier question.
 - **A sidebar for each question**: ask about it, add a note, suggest another idea. Earlier questions, answers and notes stay there.
 - **The map** follows every answer.

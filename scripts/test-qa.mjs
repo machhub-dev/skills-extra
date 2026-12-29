@@ -150,7 +150,7 @@ test("copy and paste: the copied text restores the session elsewhere", async () 
   const idea = await to(page, "ideas");
   await idea.getByRole("group", { name: /Set a minimum/ }).getByRole("button", { name: "Keep" }).click();
   await idea.getByRole("group", { name: /supplier/ }).getByRole("button", { name: "Drop" }).click();
-  await idea.getByPlaceholder("Add your own idea").fill("Label <b>shelves</b>"); await page.keyboard.press("Enter");
+  await idea.getByPlaceholder("Add your own idea").fill("Label <b>shelves</b>"); await page.keyboard.press("Enter"); await idea.getByRole("group", { name: "Label <b>shelves</b>" }).getByRole("button", { name: "Keep" }).click();
   assert.deepEqual(await page.locator("#map li.o.on").allInnerTexts(), ["The shelf is empty when we need a part", "Set a minimum for the 20 parts that stop a line", "Label <b>shelves</b>"]);
   await snap(page, "ideas");
   await page.getByRole("button", { name: "Copy for the chat" }).click();
@@ -161,6 +161,32 @@ test("copy and paste: the copied text restores the session elsewhere", async () 
   const again = await open(file(qa("build", s, "--answers", text, "-o", join(dir, "again.html")).trim()));
   await (await to(again, "ideas")).getByText("Label <b>shelves</b>").waitFor();
   assert.equal(await (await to(again, "problem")).locator("input").first().isChecked(), true); await again.done();
+});
+
+test("the board: notes are added, dragged into named groups, moved by list, marked with a reason, and reach the map and the spec", async () => {
+  const s = session("board", "ideas"), page = await open(file(qa("build", s).trim()), { height: 1400 }), x = await to(page, "ideas"), note = (n) => x.locator(".stick").filter({ hasText: n }), pile = (i) => x.locator(".piles .pile").nth(i), labels = (l) => l.locator(".stick > b").allInnerTexts();
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("qa:fewer-stockouts")).answers.ideas);
+  // Drop on "New group" makes one and waits for its name; more notes join, before or after another.
+  await note("Scan a code").dragTo(x.locator(".newpile")); await page.keyboard.type("Better counts"); await note("Set a minimum").dragTo(pile(0).locator(".stick"), { targetPosition: { x: 20, y: 8 } });
+  assert.deepEqual(await labels(pile(0)), ["Set a minimum for the 20 parts that stop a line", "Scan a code when you take a part"]);
+  // By list: a new group, back out, and the name shows in the lists.
+  await note("supplier fill").getByRole("combobox").selectOption({ label: "New group…" }); await pile(1).getByRole("textbox").first().fill("Someone else does it"); await note("plant next door").getByRole("combobox").selectOption({ label: "In: Someone else does it" }); await note("Scan a code").getByRole("combobox").selectOption({ label: "Not grouped" });
+  assert.equal(await note("Scan a code").getByRole("combobox").evaluate((e) => document.activeElement === e), true); await note("Scan a code").dragTo(pile(0).getByRole("textbox").first());
+  // Your own: one, a pasted list, an edit, a picture, a removal.
+  const own = x.getByPlaceholder("Add your own idea"); await own.fill("Colour the bins"); await page.keyboard.press("Enter"); assert.equal(await own.evaluate((e) => document.activeElement === e), true);
+  await own.evaluate((el) => { const d = new DataTransfer(); d.setData("text/plain", "- Lend parts out\n- Repair old ones"); el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); });
+  await note("Repair old ones").getByRole("button", { name: /^Remove/ }).click(); await note("Lend parts out").getByRole("button", { name: /^Edit/ }).click(); await page.keyboard.type("Borrow | lend parts"); await page.keyboard.press("Enter"); await note("Borrow | lend").waitFor(); assert.equal(await x.locator(".stick.mine").count(), 2);
+  await paste(page, '#q-ideas .stick.mine select', [["bins.png", "image/png", PNG]]); await note("Colour the bins").locator(".clip").getByText("bins.png").waitFor();
+  await note("Set a minimum").getByRole("button", { name: "Keep" }).click(); await note("Set a minimum").getByPlaceholder("Why? (optional)").fill("Free and fast"); await note("supplier fill").getByRole("button", { name: "Drop" }).click(); await note("Colour the bins").getByRole("button", { name: "Maybe" }).click();
+  await x.getByText("8 notes: 1 to keep, 1 maybe, 1 dropped.").waitFor(); await page.locator("#map li.o.on").getByText("Better counts").waitFor(); await snap(page, "board");
+  // Undoing a group keeps its notes; everything survives a reload.
+  await pile(1).getByRole("button", { name: /^Undo group/ }).click(); assert.equal(await x.locator(".pile.loose .stick").filter({ hasText: "supplier fill" }).count(), 1); await page.reload(); await to(page, "ideas"); assert.deepEqual(await labels(pile(0)), ["Set a minimum for the 20 parts that stop a line", "Scan a code when you take a part"]);
+  const a = join(dirname(s), "a.json"); writeFileSync(a, await page.evaluate(() => localStorage.getItem("qa:fewer-stockouts"))); const got = qa("read", s, "--answers", a);
+  for (const t of ['Set a minimum for the 20 parts that stop a line (keep, group "Better counts"). Why: Free and fast', "Borrow | lend parts (no mark, added by the user)", "Let the supplier fill the shelf (drop)", "Colour the bins)"]) assert.ok(got.includes(t), `${t}\n${got}`);
+  const f = await spec(page, "decisions/02-board.md"); await f.getByRole("cell", { name: "Borrow | lend parts (yours)" }).waitFor(); await f.getByRole("cell", { name: "Free and fast" }).waitFor(); assert.equal((await saved()).value["mine-x"], undefined); await page.done();
+
+  // On a phone and in dark: nothing sticks out, and the lists do the moving.
+  const small = await open(file(qa("build", s).trim()), { width: 360, height: 780, colorScheme: "dark", hasTouch: true, isMobile: true }); const y = await to(small, "ideas"); await y.locator(".stick").first().getByRole("combobox").selectOption("+"); await small.keyboard.type("One"); assert.ok(await small.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await snap(small, "board-360"); await small.done();
 });
 
 test("works where storage and the clipboard are blocked, as in a sandboxed preview", async () => {

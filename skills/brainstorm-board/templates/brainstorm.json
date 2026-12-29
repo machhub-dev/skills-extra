@@ -7,7 +7,7 @@
   "tone": "plain",
   "groups": [
     { "id": "frame", "title": "Frame", "about": "Agree on the problem before looking for answers." },
-    { "id": "sort", "title": "Sort", "about": "Quick gut calls. Add your own ideas too." },
+    { "id": "sort", "title": "Board", "about": "Add your own ideas first, then group what belongs together." },
     { "id": "choose", "title": "Choose" }
   ],
   "questions": [
@@ -27,7 +27,7 @@
     },
     {
       "id": "ideas", "group": "sort", "type": "ideas", "topic": "Ideas", "title": "Which ideas are worth a closer look?",
-      "clarify": { "plain": "Keep, maybe or drop. Nothing is final here.", "balanced": "This is a first sort. Keep what deserves a closer look, even if you doubt it; cost and effort come next. What you drop stays on the map, so you can bring it back.", "verbose": "This is a first sort, not a commitment. Keep what you would like to look at more closely, even if you doubt it is feasible; cost and effort come in the next step. Choose maybe when it depends on something you do not know yet. What you drop stays on the map, so you can bring it back." },
+      "clarify": { "plain": "Group the notes, then mark each one. Nothing is final here.", "balanced": "Groups show what the ideas have in common. Then keep what deserves a closer look, even if you doubt it; cost and effort come next. What you drop stays on the board, so you can bring it back.", "verbose": "Put notes that solve the same thing together and give the group a name; the name often shows what you really want to fix. Then keep what you would like to look at more closely, even if you doubt it is feasible; cost and effort come in the next step. Choose maybe when it depends on something you do not know yet. What you drop stays on the board, so you can bring it back." },
       "dependsOn": ["problem"],
       "options": [
         { "id": "minmax", "label": "Set a minimum for the 20 parts that stop a line", "hint": "Small start, fast result" },
