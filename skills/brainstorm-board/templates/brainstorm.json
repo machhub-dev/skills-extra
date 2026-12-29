@@ -13,7 +13,7 @@
   "questions": [
     {
       "id": "problem", "group": "frame", "type": "single", "topic": "Problem", "title": "Which problem hurts most?",
-      "clarify": { "plain": "We solve this one first. The others wait.", "verbose": "The choice sets what we measure and which ideas count. Empty shelves point to stock levels and reorder rules. Parts that cannot be found point to labels, locations and counting. Rush orders point to planning and supplier terms. The three are related, but a fix for one rarely fixes the others." },
+      "clarify": { "plain": "We solve this one first. The others wait.", "balanced": "This sets what we measure and which ideas count. The problems are related, but each needs a different fix, so solving one rarely solves the others.", "verbose": "The choice sets what we measure and which ideas count. Empty shelves point to stock levels and reorder rules. Parts that cannot be found point to labels, locations and counting. Rush orders point to planning and supplier terms. The three are related, but a fix for one rarely fixes the others." },
       "options": [
         { "id": "empty", "label": "The shelf is empty when we need a part" },
         { "id": "find", "label": "The part is there but nobody finds it" },
@@ -22,12 +22,12 @@
     },
     {
       "id": "success", "group": "frame", "type": "short", "topic": "Sign of success", "title": "How will you know it worked?",
-      "clarify": { "plain": "One thing you could count or see.", "verbose": "Name something that can be counted today and again later, with a date. For example, “line stops caused by a missing part: 6 in January, 2 or fewer in March”. A clear measure lets you stop an idea that does not work, and shows whether the effort paid off." },
+      "clarify": { "plain": "One thing you could count or see.", "balanced": "Name something you can count today and again later, with a date. A clear number shows whether the effort paid off, and lets you stop an idea that does not work.", "verbose": "Name something that can be counted today and again later, with a date. For example, “line stops caused by a missing part: 6 in January, 2 or fewer in March”. A clear measure lets you stop an idea that does not work, and shows whether the effort paid off." },
       "placeholder": "For example: no line stops for a missing part in March"
     },
     {
       "id": "ideas", "group": "sort", "type": "ideas", "topic": "Ideas", "title": "Which ideas are worth a closer look?",
-      "clarify": { "plain": "Keep, maybe or drop. Nothing is final here.", "verbose": "This is a first sort, not a commitment. Keep what you would like to look at more closely, even if you doubt it is feasible; cost and effort come in the next step. Choose maybe when it depends on something you do not know yet. What you drop stays on the map, so you can bring it back." },
+      "clarify": { "plain": "Keep, maybe or drop. Nothing is final here.", "balanced": "This is a first sort. Keep what deserves a closer look, even if you doubt it; cost and effort come next. What you drop stays on the map, so you can bring it back.", "verbose": "This is a first sort, not a commitment. Keep what you would like to look at more closely, even if you doubt it is feasible; cost and effort come in the next step. Choose maybe when it depends on something you do not know yet. What you drop stays on the map, so you can bring it back." },
       "dependsOn": ["problem"],
       "options": [
         { "id": "minmax", "label": "Set a minimum for the 20 parts that stop a line", "hint": "Small start, fast result" },
@@ -40,7 +40,7 @@
     },
     {
       "id": "limit", "group": "choose", "type": "multi", "topic": "Limits", "title": "What must the winner respect?",
-      "clarify": { "plain": "Rules we cannot break, so we drop ideas that do.", "verbose": "These are limits that no idea may break, whatever it promises. An idea that breaks one is dropped or changed until it fits. Choose only true limits: each one removes options. For example, “the ERP stays the official record” rules out a separate stock list, but still allows a scan app that writes to the ERP." },
+      "clarify": { "plain": "Rules we cannot break, so we drop ideas that do.", "balanced": "An idea that breaks one of these is dropped or changed until it fits. Each limit removes options, so choose only the ones that are truly fixed.", "verbose": "These are limits that no idea may break, whatever it promises. An idea that breaks one is dropped or changed until it fits. Choose only true limits: each one removes options. For example, “the ERP stays the official record” rules out a separate stock list, but still allows a scan app that writes to the ERP." },
       "options": [
         { "id": "nobudget", "label": "No new budget this quarter" },
         { "id": "nohire", "label": "No extra work for technicians" },

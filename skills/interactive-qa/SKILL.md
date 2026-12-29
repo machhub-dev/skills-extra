@@ -37,18 +37,18 @@ Copy [`templates/session.example.json`](templates/session.example.json) to `.qa/
 - **Give each question a `topic`**: two or three words, such as "Home screen". The map and the spec use it, so they read as "Home screen: Plant at a glance".
 - **One question asks one thing.** Split anything with "and" in it.
 
-## 3. Explain in two voices
+## 3. Explain at three levels
 
-Every question carries a `clarify` with a `plain` and a `verbose` text. The user moves between them with one switch, for the whole page or one question.
+Every question carries a `clarify` with a `plain`, a `balanced` and a `verbose` text. The user moves between them with one switch, for the whole page or one question.
 
-| | Plain | Verbose |
-|---|---|---|
-| Reader | Wants to answer and move on | Wants to understand before answering |
-| Says | What this changes for them | What it means, what each way leads to, the exact terms, an example |
-| Length | One or two short sentences, 220 characters at most | Three to five sentences, 160 to 700 characters |
-| Example | "How long we keep old readings. Longer costs more disk." | "This is how long the Historian keeps raw readings before they are deleted. One tag read every second takes about 1 GB a year. A short period is cheap, but you cannot look back at last year's fault. Many plants keep raw data for three months and hourly averages for five years." |
+| | Plain | Balanced | Verbose |
+|---|---|---|---|
+| Reader | Wants to answer and move on | Wants the reason too | Wants to understand before answering |
+| Says | What this changes for them | The same, plus the main trade-off between the answers, without jargon | What it means, what each way leads to, the exact terms, an example |
+| Length | One or two short sentences, 220 characters at most | Two or three sentences, 350 characters at most | Three to five sentences, 160 to 700 characters |
+| Example | "How long we keep old readings. Longer costs more disk." | "How long we keep every reading. Longer lets you look back at an old fault, but fills the disk. You can keep averages for years at little cost." | "This is how long the Historian keeps raw readings before they are deleted. One tag read every second takes about 1 GB a year. A short period is cheap, but you cannot look back at last year's fault. Many plants keep raw data for three months and hourly averages for five years." |
 
-Both lead to the same answer; `verbose` is not a second question. `check` refuses texts that are too long. No introductions, no "please note", no repeating the title. Do not make up figures for an example. Start `tone` where the user already talks.
+All three lead to the same answer; none is a second question. Write all three: a missing or repeated one leaves the user with a switch that changes nothing. `check` refuses texts that are too long. No introductions, no "please note", no repeating the title. Do not make up figures for an example. Start `tone` where the user already talks.
 
 ### Show it when words fail
 
@@ -87,7 +87,7 @@ Put what is new in a patch file and merge it. The open page updates at once and 
 node <skill>/scripts/qa.mjs add .qa/<topic>/session.json patch.json
 ```
 
-- **They asked about a question.** The output lists it with an id. Send `{"replies":[{"to":"<id>","plain":"…","verbose":"…"}]}`, same length limits, then `wait` again. Do this first: they are stuck until you do.
+- **They asked about a question.** The output lists it with an id. Send `{"replies":[{"to":"<id>","plain":"…","balanced":"…","verbose":"…"}]}`, same length limits, then `wait` again. Do this first: they are stuck until you do.
 - **They changed their mind.** Look under "Changed" and "Check again". Follow the new answer, and re-ask only what it really affects.
 - **They are not sure.** Do not press. Offer a default and say what it would take to change it later.
 - **They added another idea.** Say in a reply or a new question what it would mean. Do not ignore it.

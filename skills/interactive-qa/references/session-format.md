@@ -12,7 +12,7 @@
   "kind": "decide",
   "groups": [{ "id": "basics", "title": "Basics", "about": "Optional line." }],
   "questions": [],
-  "replies": [{ "to": "<ask id>", "plain": "…", "verbose": "…" }],
+  "replies": [{ "to": "<ask id>", "plain": "…", "balanced": "…", "verbose": "…" }],
   "files": [{ "path": "spec/requirements.md", "file": "draft/requirements.md" }],
   "summary": { "text": "The decision in a sentence or two." }
 }
@@ -43,7 +43,7 @@ Every question has `id`, `type`, `title` and `clarify`. All should have a `topic
 
 An option has `id` and `label`, and may have `hint` (text, or `plain` and `verbose`), `pros`, `cons`, `recommended` and, for `single` and `multi`, `figure`.
 
-`clarify` takes `plain` (up to 220 characters) and `verbose` (160 to 700), and optionally `balanced`. Without it, "Balanced" shows the plain text.
+`clarify` takes `plain` (up to 220 characters), `balanced` (up to 350) and `verbose` (160 to 700). `check` warns when one is missing or repeats another. If no question has a `balanced` text, the page leaves "Balanced" out of the switch.
 
 ## Figures
 

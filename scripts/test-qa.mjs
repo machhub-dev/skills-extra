@@ -271,6 +271,20 @@ test("date and time: pick or type, by mouse and keyboard, within limits", async 
   }
 });
 
+test("every question reads differently at each level, and a level without texts is not offered", async () => {
+  for (const name of Object.keys(samples)) {
+    const s = session(`tone-${name}`, name), d = JSON.parse(readFileSync(s)); assert.doesNotMatch(qa("check", s), /clarify|balanced/);
+    for (const q of d.questions) assert.equal(new Set(["plain", "balanced", "verbose"].map((t) => q.clarify[t])).size, 3, q.id);
+  }
+  const s = session("tone", "app"), d = JSON.parse(readFileSync(s)), c = d.questions[0].clarify, why = (p) => p.locator(`#q-${d.questions[0].id} .why`).innerText();
+  let page = await open(file(qa("build", s).trim())); const tone = (n) => page.locator("#tone").getByRole("button", { name: n });
+  for (const t of ["Balanced", "Verbose", "Plain"]) { await tone(t).click(); assert.equal(await why(page), c[t.toLowerCase()]); }
+  await page.locator(`#q-${d.questions[0].id}`).getByRole("button", { name: "More detail" }).click(); assert.equal(await why(page), c.balanced); await page.done();
+  for (const q of d.questions) delete q.clarify.balanced; writeFileSync(s, JSON.stringify(d));
+  page = await open(file(qa("build", s).trim())); assert.equal(await tone("Balanced").count(), 0); assert.equal(await tone("Plain").getAttribute("aria-pressed"), "true");
+  await page.locator(`#q-${d.questions[0].id}`).getByRole("button", { name: "More detail" }).click(); assert.equal(await why(page), c.verbose); await page.done();
+});
+
 test("the last question leads to the spec, and the same button leads back", async () => {
   const s = session("end", "ideas"), page = await open(file(qa("build", s).trim())), next = page.locator("#next");
   await to(page, "limit"); assert.equal(await next.innerText(), "See the spec"); await next.click();
