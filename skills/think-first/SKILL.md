@@ -40,7 +40,7 @@ Three to five questions first, never more than eight in all. The one most likely
 
 ## 3. Challenge once
 
-After `wait`, take the one or two assumptions that carry the most weight and have the least behind them. Add a question for each that names the assumption, what speaks against it, and what would follow: "You expect space to run out. A third of the stock has not moved in a year. Could clearing it be enough?"
+After `wait`, take the one or two assumptions that carry the most weight and have the least behind them. Add a question for each, `from` the answer it rests on, that names the assumption, what speaks against it, and what would follow: "You expect space to run out. A third of the stock has not moved in a year. Could clearing it be enough?"
 
 - Challenge the idea, never the person.
 - Use only facts they gave or you checked. Otherwise ask it as a question, without a figure.

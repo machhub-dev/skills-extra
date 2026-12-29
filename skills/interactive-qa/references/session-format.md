@@ -82,9 +82,21 @@ Use `"other"` as the value for "Something else".
 
 `dependsOn: ["users"]` does not hide anything. It asks the user "is this still right?" when that earlier answer changes. Questions in `showIf` count as dependencies already.
 
+## Where a question came from
+
+`from` puts a question on the map under what led to it: a name of something the user wrote, a question id for its answer, or `{"to": "home:comment", "why": "It decides the second step."}` to add your reason. It hides nothing; use `showIf` for that. `add` looks the name up and keeps the user's words with it, so the map stays true when they are edited or cleared later. Without `from`, a question hangs from the first answer in its `showIf`.
+
+Names: `<question>:comment` (on all mockups), `<question>:comment:<option>` (on one screen), `<question>:why` (why they changed their mind), `<question>:history` (earlier answers; `clear` only), and the id of a note, idea, ask or comment on a part. `read` prints them once the user has sent.
+
+## Turns
+
+`opened`, `last` and `edits` in `session.json` are written by `add` and `unlock`. Do not write them yourself. `opened` is the last sending you dealt with; while the user's last one is newer, the page is locked and the server refuses changes. `add` hands back only a sending that `wait` or `read` has shown you. `edits` are your changes to what the user entered; each is applied once, and kept on record.
+
+A page that answers by copy and paste is not locked, because it cannot be told to open again.
+
 ## What the page does by itself
 
-Do not build or explain these: notes and other ideas, "Not sure yet", changes of mind with a reason and "Put it back", comments on mockup parts, attachments, the map, light and dark, and the spec folder (`README.md`, `decisions/`, `open-points.md`, `notes.md`, `screens/`, `attachments/`). The spec shows the `hint` of a chosen option, so write hints that say what the choice means.
+Do not build or explain these: notes and other ideas, "Not sure yet", changes of mind with a reason and "Put it back", the lock while it waits for you, hiding what was answered in an earlier turn, comments on mockup parts, attachments, the map, light and dark, and the spec folder (`README.md`, `decision-map.md` once a question has `from`, `decisions/`, `open-points.md`, `notes.md`, `screens/`, `attachments/`). The spec shows the `hint` of a chosen option, so write hints that say what the choice means.
 
 ## Files a mockup may use
 

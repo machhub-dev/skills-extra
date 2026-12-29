@@ -42,7 +42,7 @@ The user opens one, clicks any part that does not fit and comments on it. They c
 
 ## 3. Refine
 
-Their comments matter as much as the pick, and they come back even when nothing is chosen yet. `read` lists them per mockup: on all of them, on the whole screen, or on a part, with its text and its place in the file. Go through every one. In the next round's `hint`, name what changed because of it; if you leave one out, say why.
+Their comments matter as much as the pick, and they come back even when nothing is chosen yet. `read` lists them per mockup: on all of them, on the whole screen, or on a part, with its text and its place in the file. Go through every one, and answer each by its name: a reply, or a question `from` it. In the next round's `hint`, name what changed because of it; if you leave one out, say why.
 
 Send a second mockup question with a new id: three variations on the winner with the comments worked in (copy its file and edit the copies, rather than writing each again), each answering an open point differently. One more round is usually enough. Do the same for every other screen that carries the main job; skip settings and login.
 

@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "machhub-extra",
   "displayName": "MACHHUB Extra",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "SCADA screens, P&ID graphics and SVG symbols for MACHHUB, plus interactive Q&A pages, decision maps, brainstorming and app mockups.",
   "logo": "assets/machhub-icon-padded.svg",
   "suggestedPrompts": [
