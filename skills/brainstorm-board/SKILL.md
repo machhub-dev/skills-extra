@@ -1,6 +1,6 @@
 ---
 name: brainstorm-board
-description: "Brainstorm on a sticky-note board that stays clear: agree on the problem, see distinct ideas as notes, add your own, drag them into named groups, keep, maybe or drop them, then narrow to one with reasons. Runs on the interactive-qa page, on every platform, with a live map. Use for sticky notes, a whiteboard or a retrospective by one person. Use when the user wants to brainstorm, explore options, generate ideas, think something through, or is stuck and needs directions to react to. For an app or a user interface, use app-brainstorm."
+description: "Brainstorm on a sticky-note board that stays clear: agree on the problem, see distinct ideas as notes, add your own, drag them into named groups, keep, maybe or drop them, then narrow to one with reasons. Runs on the interactive-qa page, on every platform, with a live map. Works for one person, or for a team on the same network. Also for sticky notes, a whiteboard or a retrospective. Use when the user wants to brainstorm, explore options, generate ideas, think something through, or is stuck and needs directions to react to. For an app or a user interface, use app-brainstorm."
 license: MPL-2.0
 metadata:
   related_skills: "interactive-qa, decision-map, app-brainstorm"
@@ -10,7 +10,7 @@ metadata:
 
 A brainstorm gets muddy when framing, inventing and judging happen at once. Here each is its own step on the page, and the user always knows which one they are in. Read `interactive-qa` first; it runs the session.
 
-Start from [`templates/brainstorm.json`](templates/brainstorm.json).
+Set `"kind": "brainstorm"`. [`templates/brainstorm.json`](templates/brainstorm.json) is a full example; you do not need to read it.
 
 ## The steps
 
@@ -24,7 +24,7 @@ Start from [`templates/brainstorm.json`](templates/brainstorm.json).
 
 Send Frame and Board together if the problem is already clear. Skip Stretch if the first round gave a clear winner. Never send Choose before you have read the board.
 
-The page draws an `ideas` question as a board: your ideas are yellow notes, theirs are blue. Do not make groups for them; the grouping is their thinking. The board is for one person. For a team, one person holds the pen.
+The page draws an `ideas` question as a board: your ideas are yellow notes, theirs are blue. Do not make groups for them; the grouping is their thinking. For a team, share the page on the network (`start --share`): everyone adds and moves notes on the same board, under their own name.
 
 ## Ideas worth reading
 

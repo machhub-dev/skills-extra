@@ -70,12 +70,12 @@ body:not([data-view=sum]) #sum,body[data-view=sum] :is(#form,#side){display:none
 .clip select{font:inherit;color:inherit;width:100%;min-height:34px;padding:4px 6px;margin:4px 0;border:1px solid var(--line);border-radius:8px;background:var(--field)}.dr .clips,.say .clips,.pop .clips{grid-template-columns:1fr 1fr;margin-top:8px}.dr .add,.pop .add{display:flex}.clip>div{padding:8px 10px;display:grid;gap:2px}.add{display:inline-flex;flex-wrap:wrap;align-items:center}.view:is(img,video){display:block;max-width:100%;max-height:70vh;border-radius:10px;margin:auto}@media(hover:none){.add .small{display:none}}body[data-drag] :is(.q:not([hidden])>div:first-child,#notes[open],#zoom[open] .panel){outline:2px dashed var(--acc);outline-offset:6px;border-radius:10px}
 .talk{margin-top:10px;display:grid;gap:8px}.talk .say{border-radius:10px;background:var(--soft);padding:9px 12px;font-size:15px;white-space:pre-line}
 .talk .say b{display:block;font-size:13px;color:var(--dim)}
-.stick{--note:light-dark(#fdf0b8,#3b3214);--edge:light-dark(#ecd98a,#5c4f22);background:var(--note);border:1px solid var(--edge);border-radius:4px;padding:10px 11px;display:grid;gap:7px;align-content:start;font-size:15px;line-height:1.4}.stick.mine{--note:light-dark(#d9e7ff,#152a52);--edge:light-dark(#b0caf8,#2b4a85)}.stick[draggable=true]{cursor:grab}.stick:hover{border-color:var(--ink)}
+.stick{--note:light-dark(#fdf0b8,#3b3214);--edge:light-dark(#ecd98a,#5c4f22);background:var(--note);border:1px solid var(--edge);border-radius:4px;padding:10px 11px;display:grid;gap:7px;align-content:start;font-size:15px;line-height:1.4}.stick.other{--note:light-dark(#d8f3dc,#16351f);--edge:light-dark(#a9d8b2,#2a5a38)}.stick.mine{--note:light-dark(#d9e7ff,#152a52);--edge:light-dark(#b0caf8,#2b4a85)}.stick[draggable=true]{cursor:grab}.stick:hover{border-color:var(--ink)}
 .stick[data-v=keep]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.stick[data-v=drop]>:is(b,.hint){opacity:.6;text-decoration:line-through}.stick.lift{opacity:.4}.stick .hint{font-size:14px}.stick .who{font:500 12px/1.2 var(--mono);display:flex;justify-content:space-between;gap:8px}
 .stick .seg{background:var(--bg);display:flex;border-color:var(--edge)}.stick .seg button{flex:1;min-height:34px;padding:0 4px;font-size:14px}.stick :is(select,input:not([type=radio],[type=checkbox])){min-height:34px;padding:4px 8px;font-size:14px;border-color:var(--edge);border-radius:8px;width:100%;background:var(--bg);color:inherit}.stick textarea{min-height:64px;padding:8px;font-size:15px}.stick .in{font-size:14px;color:inherit}.stick .clips{grid-template-columns:1fr;margin:0}.stick .clip .pre{height:76px}
 .wall{display:grid;gap:12px;margin-top:12px}.pile{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--soft);display:grid;gap:10px;align-content:start}.pile.over,.newpile.over{border-color:var(--acc);background:var(--pick);box-shadow:0 0 0 1px var(--acc)}.pile .notes{display:grid;gap:10px;align-content:start;align-items:start;min-height:44px}.pile.loose .notes{grid-template-columns:repeat(auto-fill,minmax(min(100%,196px),1fr))}
 .piles{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,226px),1fr));align-items:start}.pile .top{display:flex;gap:6px;align-items:center}.pile .top input{font-weight:600}.pile .top button{width:44px;padding:0;background:none;border-color:transparent}.newpile{min-height:110px;border:2px dashed var(--line);border-radius:14px;background:none;width:100%;color:var(--dim);white-space:normal}
-.key{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;background:light-dark(#fdf0b8,#3b3214);border:1px solid light-dark(#ecd98a,#5c4f22)}.key.mine{background:light-dark(#d9e7ff,#152a52);border-color:light-dark(#b0caf8,#2b4a85)}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;background:light-dark(#fdf0b8,#3b3214);border:1px solid light-dark(#ecd98a,#5c4f22)}.key.other{background:light-dark(#d8f3dc,#16351f);border-color:light-dark(#a9d8b2,#2a5a38)}#me{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:14px;color:var(--dim)}#me[hidden]{display:none}#me input{max-width:220px;min-height:36px;padding:4px 10px;font-size:15px}.key.mine{background:light-dark(#d9e7ff,#152a52);border-color:light-dark(#b0caf8,#2b4a85)}
 @media(hover:none){.stick .seg button,.stick select{min-height:44px!important}}
 @media(max-width:1599px){.q.wide{grid-template-columns:minmax(0,1fr);gap:20px}.q.wide .qside{border-left:0;border-top:1px solid var(--line);padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0 24px;align-items:start}.q.wide .talk{grid-column:1/-1}}
 figure{margin:14px 0 0}figure img{display:block;width:100%;max-width:560px;border-radius:10px}figure img[src^="data:image/svg"]{border-radius:0}figcaption{font-size:14px;color:var(--dim);margin-top:6px}
@@ -130,7 +130,7 @@ dialog::backdrop{background:#0009}
 </script>
 <!-- end of session -->
 
-<header><div><h1 id="title"></h1><p id="goal" class="dim"></p></div>
+<header><div><h1 id="title"></h1><p id="goal" class="dim"></p><label id="me" hidden></label></div>
 <div class="row" style="align-items:end"><div><p class="small dim" id="tone-l" style="margin:0 0 4px">Explain things to me</p><div class="seg" id="tone" role="group" aria-labelledby="tone-l"></div></div><button type="button" id="theme" class="sq"></button></div></header>
 <div class="bar"><div><nav class="steps" id="steps" aria-label="Steps"></nav><div class="seg tabs" id="tabs" role="group" aria-label="View"></div></div></div>
 <main><div id="form"></div><section id="sum" tabindex="-1" aria-label="Specification"></section>
@@ -242,6 +242,33 @@ var QA = (() => {
     return q.unit ? `${v} ${q.unit}` : String(v);
   }
 
+  // Several people can answer one shared session, so the page sends what changed
+  // and not the whole. A change is {p: path, v: value}, {p, x: 1} to remove, or
+  // {p, n: 1, v} to start an empty list or group only where there is none. Lists
+  // whose items have an id merge item by item; any other list is one value.
+  const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v), keyed = (v) => Array.isArray(v) && v.every((x) => obj(x) && typeof x.id === "string");
+  const at = (box, k) => (Array.isArray(box) ? box.find((x) => x.id === k) : Object.hasOwn(box, k) ? box[k] : undefined);
+  function diff(a, b, p = []) {
+    if (same(a, b)) return [];
+    if (b === undefined) return [{ p, x: 1 }];
+    const list = keyed(b), empty = a === undefined;
+    if (!(list || obj(b)) || !(empty || (list ? keyed(a) : obj(a)))) return [{ p, v: b }];
+    const from = empty ? (list ? [] : {}) : a, names = (v) => (list ? v.map((x) => x.id) : Object.keys(v));
+    return [...(empty ? [{ p, n: 1, v: list ? [] : {} }] : []), ...[...new Set([...names(from), ...names(b)])].flatMap((k) => diff(at(from, k), at(b, k), [...p, k]))];
+  }
+  function patch(to, ops) {
+    for (const { p, v, x, n } of ops) {
+      if (!Array.isArray(p) || !p.length || p.some((k) => typeof k !== "string" || ["__proto__", "constructor", "prototype"].includes(k))) continue;
+      const k = p[p.length - 1]; let box = to; for (const s of p.slice(0, -1)) box = box && typeof box === "object" ? at(box, s) : undefined;
+      // Its list or note was removed by someone else meanwhile: nothing to change.
+      if (!box || typeof box !== "object") continue;
+      if (n && at(box, k) !== undefined) continue;
+      if (!Array.isArray(box)) { if (x) delete box[k]; else box[k] = structuredClone(v); continue; }
+      const i = box.findIndex((y) => y.id === k); if (x) { if (i >= 0) box.splice(i, 1); } else { const y = { ...structuredClone(v), id: k }; if (i < 0) box.push(y); else box[i] = y; }
+    }
+    return to;
+  }
+
   // The ideas of a board in the order the user gave them, and what they did with each.
   function ideas(q, a) { const o = ((a || {}).board || {}).order || [], at = (x) => { const i = o.indexOf(x.id); return i < 0 ? o.length : i; }; return options(q, a).map((x, i) => [x, i]).sort((x, y) => at(x[0]) - at(y[0]) || x[1] - y[1]).map((x) => x[0]); }
   const grouped = (a) => ((a.board || {}).groups || []).map((g, i) => ({ ...g, name: (g.name || "").trim() || `Group ${i + 1}` }));
@@ -342,13 +369,13 @@ var QA = (() => {
     block("Not sure yet", o.parked.map(({ q, answer }) => `- **${q.title}** (\`${q.id}\`)${answer ? `, leaning to ${one(answer)}` : ""}`));
     block("Still open", o.open.map(({ q, a }) => `- **${q.title}** (\`${q.id}\`)${q.optional ? ", optional" : ""}${problem(q, a.value) ? `. Entered ${label(q, a.value, a)}: ${problem(q, a.value)}` : ""}`));
     for (const q of s.questions) if (visible(s, st, q)) block(`Comments on the mockups: ${q.title} (\`${q.id}\`)`, remarks(q, ans(st, q.id)).map(remarkLine));
-    for (const q of s.questions) if (q.type === "ideas" && visible(s, st, q) && touched(ans(st, q.id))) block(`On the board: ${q.title} (\`${q.id}\`)`, board(q, ans(st, q.id)).map((x) => `- ${one(x.o.label)} (${[x.mark || "no mark", x.group && `group "${one(x.group)}"`, x.o.mine && "added by the user"].filter(Boolean).join(", ")})${x.why ? `. Why: ${one(x.why)}` : ""}`));
-    const about = (n) => (n.q && byId(s, n.q) ? ` (on: ${byId(s, n.q).title})` : "");
+    for (const q of s.questions) if (q.type === "ideas" && visible(s, st, q) && touched(ans(st, q.id))) block(`On the board: ${q.title} (\`${q.id}\`)`, board(q, ans(st, q.id)).map((x) => `- ${one(x.o.label)} (${[x.mark || "no mark", x.group && `group "${one(x.group)}"`, x.o.mine && `added by ${x.o.who ? one(x.o.who) : "the user"}`].filter(Boolean).join(", ")})${x.why ? `. Why: ${one(x.why)}` : ""}`));
+    const about = (n) => `${n.q && byId(s, n.q) ? ` (on: ${byId(s, n.q).title})` : ""}${n.who ? ` (from ${one(n.who)})` : ""}`;
     block("Other ideas", st.notes.filter((n) => n.kind === "idea").map((n) => `- ${one(n.text)}${about(n)}`));
     block("Side notes", st.notes.filter((n) => n.kind !== "idea").map((n) => `- ${one(n.text)}${about(n)}`));
     block("Attachments", attached(st).map((f) => { const q = f.q && byId(s, f.q); return `- **${f.as}** (${one(f.type || "file")}, ${size(f.size)})${` (on: ${q ? `${q.title}, ` : ""}${field(s, st, f)})`}: ${f.where ? `\`${f.where}\`` : f.asset ? `asset \`${f.asset}\`` : "not included here; the user adds it to the chat"}`; }));
     block("No longer needed", o.off.map(({ q, answer }) => `- ${q.title}: ${one(answer)}`));
-    block("Waiting for an explanation", waiting(s, st).map((k) => `- \`${k.id}\` on \`${k.q}\`: ${one(k.text)}`));
+    block("Waiting for an explanation", waiting(s, st).map((k) => `- \`${k.id}\` on \`${k.q}\`${k.who ? ` (from ${one(k.who)})` : ""}: ${one(k.text)}`));
     if (st.tz && s.questions.some((q) => ["time", "datetime"].includes(q.type))) L.push(`Times are in ${st.tz}.`, "");
     L.push(`Explanations: ${st.tone}.`);
     return L.join("\n") + "\n";
@@ -372,7 +399,7 @@ var QA = (() => {
         row.push(`| [${cell(name(q))}](${path}) | ${has ? cell(said.join(", ")) : "Not answered yet"}${state === "recheck" ? " (check again)" : state === "parked" ? " (not sure yet)" : ""} |`);
         L.push(`## ${name(q)}`, "", q.topic && q.title, "", ...(has ? (said.length > 1 ? said.map((t) => `- **${one(t)}**`) : said.map((t) => (q.type === "long" ? t : `**${one(t)}**`))) : [q.optional ? "Not answered. It is optional." : "Not answered yet."]), "");
         if (o && o.hint) L.push(say(o.hint, st.tone), "");
-        if (q.type === "ideas" && touched(a)) L.push("### Board", "", "| Idea | Group | Mark | Why |", "|---|---|---|---|", ...board(q, a).map((x) => `| ${cell(x.o.label)}${x.o.mine ? " (yours)" : ""} | ${cell(x.group)} | ${{ keep: "Keep", maybe: "Maybe", drop: "Drop" }[x.mark] || "No mark"} | ${cell(x.why)} |`), "");
+        if (q.type === "ideas" && touched(a)) L.push("### Board", "", "| Idea | Group | Mark | Why |", "|---|---|---|---|", ...board(q, a).map((x) => `| ${cell(x.o.label)}${x.o.mine ? ` (${cell(x.o.who || "yours")})` : ""} | ${cell(x.group)} | ${{ keep: "Keep", maybe: "Maybe", drop: "Drop" }[x.mark] || "No mark"} | ${cell(x.why)} |`), "");
         if (state === "recheck") L.push(`> Check again: “${name(byId(s, a.recheck) || { title: a.recheck })}” changed after this was answered.`, "");
         if (state === "parked") L.push("> Not sure yet.", "");
         for (const c of (a.history || []).slice(-1)) L.push(`Changed from ${one(label(q, c.value, a))}.${c.why ? ` Why: ${one(c.why)}` : ""}`, "");
@@ -477,7 +504,7 @@ var QA = (() => {
     if (s.questions.filter((q) => !q.showIf).length > 12) W.push("More than 12 questions show at once. Ask fewer, or open them with showIf.");
     return { errors: E, warnings: W };
   }
-  return { TYPES, TONES, PICK, arr, same, key, fresh, ans, byId, options, empty, readWhen, when, iso, problem, visible, deps, status, label, say, tree, outline, remarks, markdown, files, attached, field, ideas, board, safe, size, MAX, reply, waiting, check };
+  return { TYPES, TONES, PICK, arr, same, key, fresh, ans, byId, options, empty, readWhen, when, iso, problem, visible, deps, status, label, say, tree, outline, remarks, markdown, files, attached, field, ideas, board, diff, patch, safe, size, MAX, reply, waiting, check };
 })();
 </script>
 <script>
@@ -512,16 +539,33 @@ const host = new MutationObserver(retheme); host.observe(root, { attributeFilter
 
 // ---- start -----------------------------------------------------------------
 try { boot = JSON.parse($("qa-data").textContent); } catch (e) { boot = { session: { id: "broken", title: "The session block is not valid JSON", goal: e.message, questions: [] } }; }
+// The page as downloaded, with no questions in it: they are pasted in, and stay
+// in the part of the address that is never sent anywhere.
+const bare = !boot.server && !window.claude && !(boot.session.questions || []).length && boot.session.id !== "broken";
+if (bare && location.hash.startsWith("#s=")) try { boot = JSON.parse(decodeURIComponent(location.hash.slice(3))); } catch { /* asks again */ }
 S = boot.session;
+function bring() {
+  const t = h("textarea", { "aria-label": "Questions from the chat", placeholder: "Paste the block of text here", style: "min-height:180px" }), bad = h("p", { className: "err", role: "alert" });
+  const go = () => { bad.textContent = ""; try { const x = JSON.parse(t.value.replace(/^[^{]*/, "").replace(/[^}]*$/, "")), b = x.session ? x : { session: x }, { errors } = QA.check(b.session); if (errors.length) throw new Error(errors.join(" ")); location.hash = `s=${encodeURIComponent(JSON.stringify(b))}`; location.reload(); } catch (e) { bad.textContent = `That is not a complete set of questions. Copy the whole block and try again. (${e.message.slice(0, 300)})`; } };
+  return h("div", { style: "max-width:640px;padding-top:32px;display:grid;gap:12px" }, h("h2", {}, "Paste the questions from the chat"), t, bad, h("div", {}, h("button", { type: "button", className: "go", onclick: go }, "Start")));
+}
 const keep = `qa:${S.id}`;
 let local = null; try { local = JSON.parse(localStorage.getItem(keep)); } catch { /* storage is blocked in some previews */ }
+// On a shared page: who wrote what, and what the server last said, so that only changes are sent.
+const me = (() => { let m = null; try { m = JSON.parse(localStorage.getItem("qa:me")); } catch { /* a new one each time */ } if (!m || !m.id) { m = { id: uid(), name: "" }; try { localStorage.setItem("qa:me", JSON.stringify(m)); } catch { /* same */ } } return m; })();
+const sign = () => (boot.shared ? { by: me.id, who: me.name || (boot.host ? "Host" : "Guest") } : {}), theirs = (x) => !!x.by && x.by !== me.id;
+const clone = (x) => JSON.parse(JSON.stringify(x));
+let base = clone(boot.answers || QA.fresh(S));
+if (boot.server && boot.answers && local && local.session === S.id) try { const b = JSON.parse(localStorage.getItem(`${keep}:base`)); if (b) { local = null; boot.answers = QA.patch(clone(boot.answers), QA.diff(b, JSON.parse(localStorage.getItem(keep)))); } } catch { /* the newest wins, below */ }
 st = [boot.answers, local].filter((x) => x && x.session === S.id && x.answers).sort((a, b) => b.rev - a.rev)[0] || QA.fresh(S);
 adopt(st);
-function adopt(x) { st = { ...QA.fresh(S), ...JSON.parse(JSON.stringify(x)) }; if (!QA.TONES.includes(st.tone)) st.tone = S.tone || "balanced"; st.tz = Intl.DateTimeFormat().resolvedOptions().timeZone; for (const a of Object.values(st.answers)) if (!QA.empty(a.value)) a.settled = true; }
+function adopt(x) { st = { ...QA.fresh(S), ...JSON.parse(JSON.stringify(x)) }; if (!QA.TONES.includes(st.tone)) st.tone = S.tone || "balanced"; st.tz = Intl.DateTimeFormat().resolvedOptions().timeZone; for (const id in st.answers) settle(id); }
+// Marking notes one after another is not a change of mind; a board settles when it is sent.
+function settle(id) { const a = st.answers[id]; if (a && !QA.empty(a.value) && (QA.byId(S, id) || {}).type !== "ideas") a.settled = true; }
 
 function save() {
   st.rev++; st.at = now();
-  try { localStorage.setItem(keep, JSON.stringify(st)); } catch { /* the bridge or Copy still carries it */ }
+  try { localStorage.setItem(keep, JSON.stringify(st)); if (boot.server) localStorage.setItem(`${keep}:base`, JSON.stringify(base)); } catch { /* the bridge or Copy still carries it */ }
   clearTimeout(timer); if (bridge) timer = setTimeout(push, 250);
 }
 async function push() {
@@ -532,7 +576,7 @@ async function push() {
 
 // ---- answers ---------------------------------------------------------------
 const get = (id) => (st.answers[id] ||= {});
-function enter(id) { if (active && active !== id) { const a = QA.ans(st, active); if (!QA.empty(a.value)) a.settled = true; } active = id; }
+function enter(id) { if (active && active !== id) settle(active); active = id; }
 function set(q, value) {
   enter(q.id);
   const a = get(q.id), H = (a.history ||= []), last = H[H.length - 1];
@@ -636,7 +680,7 @@ function ideas(q) {
   }
   const group = (id) => { const g = { id: uid(), name: "" }; B().groups.push(g); if (id) move(id, g.id); changed(`g:${g.id}`); };
   const mark = (id, k) => { const v = { ...(A().value || {}) }; if (v[id] === k) delete v[id]; else v[id] = k; set(q, v); draw(); wall.querySelector(`[data-k="${id}:${k}"]`)?.focus(); };
-  const add = (texts) => { const list = texts.map((t) => t.trim().slice(0, 300)).filter(Boolean); if (!list.length) return; for (const label of list) (get(q.id).added ||= []).push({ id: `mine-${uid()}`, label, mine: true }); changed(); };
+  const add = (texts) => { const list = texts.map((t) => t.trim().slice(0, 300)).filter(Boolean); if (!list.length) return; for (const label of list) (get(q.id).added ||= []).push({ id: `mine-${uid()}`, label, mine: true, ...sign() }); changed(); };
   function remove(o) {
     filesAt({ q: q.id, on: o.id }).forEach(detach); const a = get(q.id), b = B(); a.added = a.added.filter((x) => x.id !== o.id); delete b.at[o.id]; delete b.why[o.id]; b.order = b.order.filter((x) => x !== o.id);
     for (const x of a.history || []) if (x.value) delete x.value[o.id]; if (a.value) { delete a.value[o.id]; } changed();
@@ -655,8 +699,8 @@ function ideas(q) {
     }
     const why = v && h("input", { type: "text", placeholder: v === "drop" ? "Why not? (optional)" : "Why? (optional)", "aria-label": `Why: ${o.label}`, maxLength: 300 }); if (why) { why.value = (b.why || {})[o.id] || ""; why.oninput = () => { B().why[o.id] = why.value; save(); paint(); }; }
     const groups = (b.groups || []), to = h("select", { "aria-label": `Move: ${o.label}`, "data-k": `m:${o.id}`, onchange: () => { if (to.value === "+") return group(o.id); move(o.id, to.value); changed(`m:${o.id}`); } }, [["", "Not grouped"], ...groups.map((g, i) => [g.id, `In: ${g.name || `Group ${i + 1}`}`]), ["+", "New group…"]].map(([k, t]) => h("option", { value: k, selected: k === at }, t)));
-    const el = zone({ q: q.id, on: o.id }, "div", { className: `stick${o.mine ? " mine" : ""}`, "data-v": v || "", "data-id": o.id, role: "group", "aria-label": o.label },
-      h("div", { className: "who" }, o.mine ? "Yours" : "Suggested", o.mine && h("span", { className: "row", style: "gap:12px" }, h("button", { type: "button", className: "in", "aria-label": `Edit: ${o.label}`, onclick: () => { editing = o.id; draw(); wall.querySelector(`[data-k="e:${o.id}"]`).select(); } }, "Edit"), h("button", { type: "button", className: "in", "aria-label": `Remove: ${o.label}`, onclick: () => remove(o) }, "Remove"))),
+    const el = zone({ q: q.id, on: o.id }, "div", { className: `stick${theirs(o) ? " other" : o.mine ? " mine" : ""}`, "data-v": v || "", "data-id": o.id, role: "group", "aria-label": o.label },
+      h("div", { className: "who" }, theirs(o) ? o.who : o.mine ? "Yours" : "Suggested", o.mine && (!theirs(o) || boot.host) && h("span", { className: "row", style: "gap:12px" }, h("button", { type: "button", className: "in", "aria-label": `Edit: ${o.label}`, onclick: () => { editing = o.id; draw(); wall.querySelector(`[data-k="e:${o.id}"]`).select(); } }, "Edit"), h("button", { type: "button", className: "in", "aria-label": `Remove: ${o.label}`, onclick: () => remove(o) }, "Remove"))),
       h("b", {}, o.label), tip && h("div", { className: "hint" }, tip), c.el,
       h("div", { className: "seg", role: "group", "aria-label": "Mark" }, [["keep", "Keep"], ["maybe", "Maybe"], ["drop", "Drop"]].map(([k, t]) => h("button", { type: "button", "data-k": `${o.id}:${k}`, "aria-pressed": String(v === k), onclick: () => mark(o.id, k) }, t))), why, to);
     el.setAttribute("draggable", "true");
@@ -681,7 +725,10 @@ function ideas(q) {
   // A pasted list becomes one note per line.
   mine.onpaste = (e) => { const t = e.clipboardData.getData("text/plain"); if (/\n/.test(t.trim())) { e.preventDefault(); add(t.split(/\r?\n/).map((x) => x.replace(/^\s*([-*•]|\d+[.)])\s+/, ""))); } };
   draw(); boards[q.id] = () => { for (const c of live) c.update(); };
-  return h("div", {}, h("p", { className: "small dim", style: "margin-bottom:10px" }, h("span", { className: "key" }), "Suggested", h("span", { className: "key mine", style: "margin-left:14px" }), "Yours. Drag notes into groups, or use the list on each note."), h("div", { className: "row", style: "flex-wrap:nowrap" }, mine, h("button", { type: "button", onclick: put }, "Add")), wall);
+  // Someone else changed the board: draw it again, and keep the keyboard where it was.
+  boards[q.id].draw = () => { const k = document.activeElement?.dataset?.k; draw(); if (k) wall.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true }); };
+  boards[q.id].busy = () => !!editing || lifted?.q === q.id;
+  return h("div", {}, h("p", { className: "small dim", style: "margin-bottom:10px" }, h("span", { className: "key" }), "Suggested", h("span", { className: "key mine", style: "margin-left:14px" }), "Yours", boot.shared && [h("span", { className: "key other", style: "margin-left:14px" }), "Others"], ". Drag notes into groups, or use the list on each note."), h("div", { className: "row", style: "flex-wrap:nowrap" }, mine, h("button", { type: "button", onclick: put }, "Add")), wall);
 }
 
 // ---- figures ---------------------------------------------------------------
@@ -829,14 +876,14 @@ function card(q) {
   const simpler = b("Simpler", () => shift(-1)), deeper = b("More detail", () => shift(1)), park = b("", () => { enter(q.id); const a = get(q.id); a.parked = !a.parked; save(); paint(); });
   const pins = clips({ q: q.id }, q.type === "ideas" ? null : q); tools.append(simpler, deeper, park, pins.add);
   // The sidebar: one drawer each for asking, noting and suggesting, then what was said.
-  const note = (kind) => (text) => { const id = uid(); st.notes.push({ id, kind, text, q: q.id, at: now() }); claim({ q: q.id, field: kind }, id); save(); paint(); };
+  const note = (kind) => (text) => { const id = uid(); st.notes.push({ id, kind, text, q: q.id, at: now(), ...sign() }); claim({ q: q.id, field: kind }, id); save(); paint(); };
   const drawers = [["Ask about this", "What is unclear?", "Ask", (v) => ask(q, v)], ["Add a note", "Side note on this question", "Save note", note("note")], ["Another idea", "An alternative worth keeping in view", "Save idea", note("idea")]].map(([name, ph, go, f], i) => {
     const at = { q: q.id, field: ["ask", "note", "idea"][i] }, c = clips(at);
     const t = h("textarea", { placeholder: ph, "aria-label": `${name}: ${q.title}` }), body = h("div", { className: "drawer", hidden: i > 0 || !matchMedia("(min-width:900px)").matches }, t, c.add, c.el, h("button", { type: "button", onclick: () => { const v = t.value.trim() || (i && filesAt(at).length ? "(See the attachment)" : ""); if (!v) return t.focus(); t.value = ""; f(v); } }, go));
     const head = h("button", { type: "button", className: "head", "aria-expanded": String(!body.hidden), onclick: () => { const open = body.hidden; for (const d of drawers) { d.body.hidden = true; d.head.setAttribute("aria-expanded", "false"); } body.hidden = !open; head.setAttribute("aria-expanded", String(open)); if (open) t.focus(); } }, name, icon("next"));
     return { head, body, at, clips: c };
   });
-  const said = () => [...st.asks.filter((k) => k.q === q.id).flatMap((k) => { const r = QA.reply(S, k); return [["You asked", k.text, null, null, k.id], ["Answer", r ? QA.say(r, tone(q)) : k.busy ? "Thinking…" : link === "copy" ? "Goes to the chat with your answers." : "Sent. The answer will show up here.", null, r && r.figure]]; }), ...st.notes.filter((n) => n.q === q.id).map((n) => [n.kind === "idea" ? "Another idea" : "Side note", n.text, n.id, null, n.id])];
+  const said = () => [...st.asks.filter((k) => k.q === q.id).flatMap((k) => { const r = QA.reply(S, k); return [[theirs(k) ? `${k.who} asked` : "You asked", k.text, null, null, k.id], ["Answer", r ? QA.say(r, tone(q)) : k.busy ? "Thinking…" : link === "copy" ? "Goes to the chat with your answers." : "Sent. The answer will show up here.", null, r && r.figure]]; }), ...st.notes.filter((n) => n.q === q.id).map((n) => [`${n.kind === "idea" ? "Another idea" : "Side note"}${theirs(n) ? `, ${n.who}` : ""}`, n.text, n.id, null, n.id])];
   let was = "", wasSaid = "";
   function update() {
     const a = QA.ans(st, q.id), state = QA.status(S, st, q), last = (a.history || []).slice(-1)[0], bad = QA.problem(q, a.value), hit = S.questions.filter((d) => QA.status(S, st, d) === "recheck" && QA.ans(st, d.id).recheck === q.id);
@@ -845,7 +892,7 @@ function card(q) {
     park.textContent = a.parked ? "Decide it now" : "Not sure yet"; park.setAttribute("aria-pressed", String(!!a.parked)); slot.style.opacity = a.parked ? ".55" : "";
     // Redraw the changing parts only when they differ, so typing keeps its focus.
     const list = said(), sigSaid = JSON.stringify([list, link, st.files.concat(jobs).filter((f) => f.q === q.id && f.to)]);
-    if (sigSaid !== wasSaid) { wasSaid = sigSaid; talk.replaceChildren(...list.map(([who, t, id, f, to]) => h("div", { className: "say" }, h("b", {}, who), t, figure(f, tone(q)), to && filesAt({ q: q.id, to }).length > 0 && clips({ q: q.id, to }).el, id && h("div", {}, b(who === "Side note" ? "Remove note" : "Remove idea", () => { filesAt({ q: q.id, to: id }).forEach(detach); st.notes = st.notes.filter((n) => n.id !== id); save(); paint(); }))))); }
+    if (sigSaid !== wasSaid) { wasSaid = sigSaid; talk.replaceChildren(...list.map(([who, t, id, f, to]) => h("div", { className: "say" }, h("b", {}, who), t, figure(f, tone(q)), to && filesAt({ q: q.id, to }).length > 0 && clips({ q: q.id, to }).el, id && h("div", {}, b(who.startsWith("Side note") ? "Remove note" : "Remove idea", () => { filesAt({ q: q.id, to: id }).forEach(detach); st.notes = st.notes.filter((n) => n.id !== id); save(); paint(); }))))); }
     const sig = JSON.stringify([bad, a.recheck, last && last.at, a.history && a.history.length, hit.map((d) => d.id)]);
     if (sig === was) return; was = sig;
     const kids = [];
@@ -859,7 +906,7 @@ function card(q) {
     h("aside", { className: "qside", "aria-label": "About this question" }, drawers.map((d) => zone(d.at, "div", { className: "dr" }, d.head, d.body)), talk));
   el.addEventListener("focusin", () => enter(q.id));
   words(); draw(); update();
-  return { el, eye, about, update, redraw: () => { words(); draw(); wasSaid = ""; update(); }, words: () => { delete (seen[q.id] || {}).tone; words(); draw(); update(); }, def: JSON.stringify(q) };
+  return { el, eye, about, update, slot, redraw: () => { words(); draw(); wasSaid = ""; update(); }, words: () => { delete (seen[q.id] || {}).tone; words(); draw(); update(); }, def: JSON.stringify(q) };
 }
 
 // ---- attachments -----------------------------------------------------------
@@ -947,7 +994,7 @@ document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) delete doc
 document.addEventListener("drop", (e) => { if (hasFiles(e)) { e.preventDefault(); delete document.body.dataset.drag; receive([...e.dataTransfer.files], e.target); } });
 
 async function ask(q, text) {
-  const k = { id: uid(), q: q.id, text, at: now() }; st.asks.push(k); claim({ q: q.id, field: "ask" }, k.id); save(); paint();
+  const k = { id: uid(), q: q.id, text, at: now(), ...sign() }; st.asks.push(k); claim({ q: q.id, field: "ask" }, k.id); save(); paint();
   if (sample) {
     k.busy = true; paint();
     try {
@@ -969,7 +1016,7 @@ function build() {
   for (const q of S.questions) if (!cards[q.id] || cards[q.id].def !== JSON.stringify(q)) cards[q.id] = card(q);
   build.groups = groups.map((g) => [g, S.questions.filter((q) => q.group === g.id)]).filter((x) => x[1].length);
   $("form").replaceChildren(...build.groups.flatMap((x) => x[1]).map((q) => cards[q.id].el));
-  if (!S.questions.length) $("form").append(h("p", { className: "dim", style: "padding-top:32px" }, S.id === "broken" ? "" : "No questions yet. They will show up here."));
+  if (!S.questions.length) $("form").append(h("p", { className: "dim", style: "padding-top:32px" }, S.id === "broken" ? "" : "No questions yet. They will show up here."), bare && bring());
   $("steps").replaceChildren(...build.groups.filter(([g]) => g.title).map(([g, qs]) => h("button", { type: "button", id: `s-${g.id || "more"}`, onclick: () => { const v = qs.filter((q) => QA.status(S, st, q) !== "off"); jump((v.find((q) => QA.status(S, st, q) === "open") || v[0]).id); } }, g.title)));
   paint();
   if (had && had.isConnected && had !== document.body) had.focus({ preventScroll: true });
@@ -1048,7 +1095,7 @@ function spec() {
   if (f.option) { const q = QA.byId(S, f.q), o = q.options.find((x) => x.id === f.option), [w, t] = SIZES[q.device || "desktop"], i = frame(o, [w, t], q.css), box = h("div", { className: "shot" }, i); fit(box, i, w, t); body = [box]; }
   else if (f.att) body = src(f.att) && ["image", "video"].includes(kindOf(f.att)) ? [preview(f.att, true)] : [h("p", {}, icon("file"), ` ${f.att.name}, ${QA.size(f.att.size)}. It cannot be shown here.`)];
   else body = source ? [h("pre", { className: "src" }, f.text)] : md(f.text, f.path, (p) => files.some((x) => x.path === p), f.heads);
-  $("sum").replaceChildren(h("div", { className: "row shead" }, h("div", { style: "flex:1 1 320px" }, h("h2", {}, "Specification"), h("p", {}, left.length ? ["Still needs you: ", left.map((q, k) => [k ? ", " : "", h("button", { type: "button", className: "in", onclick: () => jump(q.id) }, topic(q))]), "."] : "Every question is settled. Read it through, then send it.")), h("button", { type: "button", onclick: () => copy(files.filter((x) => !x.option && !x.att).map((x) => `<!-- ${x.path} -->\n${x.text}`).join("\n"), "All files copied.") }, "Copy all files")),
+  $("sum").replaceChildren(h("div", { className: "row shead" }, h("div", { style: "flex:1 1 320px" }, h("h2", {}, "Specification"), h("p", {}, left.length ? ["Still needs you: ", left.map((q, k) => [k ? ", " : "", h("button", { type: "button", className: "in", onclick: () => jump(q.id) }, topic(q))]), "."] : boot.shared && !boot.host ? "Every question is settled. The person who shared this page sends it." : "Every question is settled. Read it through, then send it.")), h("button", { type: "button", onclick: () => copy(files.filter((x) => !x.option && !x.att).map((x) => `<!-- ${x.path} -->\n${x.text}`).join("\n"), "All files copied.") }, "Copy all files")),
     h("div", { className: "folder" }, h("nav", { "aria-label": "Files" }, h("p", { className: "root" }, icon("folder"), S.id), branch(files, "")),
       h("div", { id: "file" }, h("div", { className: "row fhead" }, h("div", { style: "flex:1 1 200px" }, h("code", {}, f.path), h("p", { className: "small dim" }, f.old ? "Written in the chat, before your latest change." : f.agent ? "Written in the chat." : f.att ? `${QA.size(f.att.size)}. Attached to ${f.att.q ? `${topic(QA.byId(S, f.att.q) || {})}: ` : ""}${QA.field(S, st, f.att)}.` : "Follows your answers.")), !f.option && !f.att && [h("div", { className: "seg", role: "group", "aria-label": "Show as" }, [[false, "Preview"], [true, "Source"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(source === v), onclick: () => { source = v; spec(); } }, t))), h("button", { type: "button", onclick: () => copy(f.text, "File copied.") }, "Copy")]), h("div", { className: "md" }, body))));
   if (had) $("sum").querySelector(`[data-path="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
@@ -1058,7 +1105,7 @@ function foot() {
   const o = QA.outline(S, st), need = o.open.filter((x) => !x.q.optional).length, n = o.done.length;
   const going = jobs.filter((j) => !j.error).length; if (!going) early = false; $("count").textContent = trouble || (going && `Adding ${going} file${going > 1 ? "s" : ""}…${early ? " Send again when it is done." : ""}`) || flash || `${n} decided${need ? `, ${need} open` : ""}${o.recheck.length ? `, ${o.recheck.length} to check` : ""}${o.parked.length ? `, ${o.parked.length} not sure` : ""}`;
   const all = order(), i = all.findIndex((q) => q.id === cur), end = document.body.dataset.view === "sum";
-  $("send").textContent = link === "copy" ? "Copy for the chat" : "Send answers"; $("send").className = end ? "go" : ""; const asking = document.body.dataset.view === "q"; $("next").textContent = !asking ? "Back to questions" : i === all.length - 1 ? "See the spec" : "Next"; $("next").className = asking ? "go" : ""; $("back").hidden = !asking; $("back").disabled = i <= 0;
+  $("send").hidden = !!boot.shared && !boot.host; $("send").textContent = link === "copy" ? "Copy for the chat" : "Send answers"; $("send").className = end ? "go" : ""; const asking = document.body.dataset.view === "q"; $("next").textContent = !asking ? "Back to questions" : i === all.length - 1 ? "See the spec" : "Next"; $("next").className = asking ? "go" : ""; $("back").hidden = !asking; $("back").disabled = i <= 0;
 }
 const tell = (t) => { flash = t; foot(); clearTimeout(tell.t); tell.t = setTimeout(() => { flash = ""; foot(); }, 9000); };
 async function copy(text, ok) {
@@ -1076,10 +1123,10 @@ $("send").onclick = async () => {
 };
 $("next").onclick = () => move(1); $("back").onclick = () => move(-1);
 $("note").onclick = () => {
-  const t = h("textarea", { id: "nt", placeholder: "Anything on your mind" }), at = { field: "note" }, put = (kind) => () => { const v = t.value.trim() || (filesAt(at).length ? "(See the attachment)" : ""); if (v) { const id = uid(); st.notes.push({ id, kind, text: v, at: now() }); claim(at, id); save(); paint(); } $("notes").close(); };
+  const t = h("textarea", { id: "nt", placeholder: "Anything on your mind" }), at = { field: "note" }, put = (kind) => () => { const v = t.value.trim() || (filesAt(at).length ? "(See the attachment)" : ""); if (v) { const id = uid(); st.notes.push({ id, kind, text: v, at: now(), ...sign() }); claim(at, id); save(); paint(); } $("notes").close(); };
   const loose = st.notes.filter((n) => !n.q), c = clips(at), whole = clips({}), its = loose.map((n) => clips({ to: n.id })); dialogClips = [c, whole, ...its]; fieldOf.set($("notes"), at); $("notes").onclose = () => { dialogClips = []; $("notes").replaceChildren(); };
   $("notes").replaceChildren(h("label", { htmlFor: "nt", style: "display:block;font-weight:600;margin-bottom:8px" }, "Side note on the whole session"), t, c.add, c.el, h("div", { className: "row", style: "margin-top:12px" }, h("button", { className: "go", onclick: put("note") }, "Save note"), h("button", { onclick: put("idea") }, "Save as another idea"), h("button", { onclick: () => $("notes").close() }, "Cancel")), whole.el,
-    h("div", { className: "talk" }, loose.map((n, i) => h("div", { className: "say" }, h("b", {}, n.kind === "idea" ? "Another idea" : "Side note"), n.text, its[i].el, h("div", {}, h("button", { className: "link", onclick: (e) => { filesAt({ to: n.id }).forEach(detach); st.notes = st.notes.filter((x) => x.id !== n.id); e.target.closest(".say").remove(); save(); paint(); } }, n.kind === "idea" ? "Remove idea" : "Remove note"))))));
+    h("div", { className: "talk" }, loose.map((n, i) => h("div", { className: "say" }, h("b", {}, `${n.kind === "idea" ? "Another idea" : "Side note"}${theirs(n) ? `, ${n.who}` : ""}`), n.text, its[i].el, h("div", {}, h("button", { className: "link", onclick: (e) => { filesAt({ to: n.id }).forEach(detach); st.notes = st.notes.filter((x) => x.id !== n.id); e.target.closest(".say").remove(); save(); paint(); } }, n.kind === "idea" ? "Remove idea" : "Remove note"))))));
   $("notes").showModal(); t.focus();
 };
 $("paths").onclick = () => { paths = !paths; $("paths").textContent = paths ? "Hide paths not taken" : "Show paths not taken"; $("paths").setAttribute("aria-pressed", String(paths)); map(); };
@@ -1093,12 +1140,43 @@ const wide = new ResizeObserver(() => wires()); wide.observe($("map"));
 function newer(s) { if (!s || s.id !== S.id || !Array.isArray(s.questions) || JSON.stringify(s) === JSON.stringify(S)) return; const n = s.questions.filter((q) => !QA.byId(S, q.id)).length, told = new Set((S.replies || []).map((x) => x.to)), got = (s.replies || []).filter((x) => !told.has(x.to)).map((x) => st.asks.find((k) => k.id === x.to)).filter(Boolean).map((k) => QA.byId(s, k.q)).filter(Boolean), specs = JSON.stringify(s.files) !== JSON.stringify(S.files); S = s; build(); const say = [n && `${n} new question${n > 1 ? "s" : ""}.`, got.length && `Your question on ${[...new Set(got.map(topic))].join(", ")} is answered.`, specs && "The spec was updated."].filter(Boolean).join(" "); if (say) tell(say); }
 const take = (x) => { if (x && x.session === S.id && x.rev > st.rev) { adopt(x); for (const k in cards) delete cards[k]; cur = null; build(); tones(); } };
 
+// The server's answers changed, by this page or by someone else's. Take them in,
+// with what this page has not sent yet on top. A field being typed in is drawn
+// again when it is left.
+const stale = new Set();
+function merge(x) {
+  if (!x || x.session !== S.id || x.rev < base.rev) return;
+  const mine = QA.diff(base, clone(st)), next = QA.patch(clone(x), mine); base = x;
+  const news = QA.diff(clone(st), next).filter((o) => ["answers", "notes", "asks", "files", "sent"].includes(o.p[0])); if (!news.length) return;
+  QA.patch(st, news); for (const o of news) if (o.p[0] === "answers") { if (o.p[1]) stale.add(o.p[1]); else for (const id in st.answers) stale.add(id); }
+  paint(); refresh();
+}
+// A list keeps the focus after use; only an open one would be shut by drawing.
+const unfolded = (e) => { try { return e.matches("select:open"); } catch { return false; } };
+function refresh() {
+  for (const id of [...stale]) {
+    const c = cards[id], b = boards[id], on = document.activeElement; if (!c) { stale.delete(id); continue; }
+    if ((c.slot.contains(on) && (on.matches("textarea,input:not([type=radio],[type=checkbox])") || unfolded(on)) && !(b && !on.closest(".wall"))) || b?.busy()) continue;
+    stale.delete(id); if (b) { b.draw(); continue; }
+    const at = c.slot.contains(on) && on.value !== undefined ? [on.name, on.value] : null; c.redraw(); if (at) [...c.slot.querySelectorAll("input")].find((i) => i.name === at[0] && i.value === at[1])?.focus({ preventScroll: true });
+  }
+}
+for (const e of ["focusout", "dragend", "change", "keyup", "pointerup"]) document.addEventListener(e, () => setTimeout(refresh));
+
 // ---- the way back to the chat ----------------------------------------------
 themed(); tones(); view("q"); build();
 if (boot.server) {
   const t = new URLSearchParams(location.search).get("t") || "";
-  link = "server"; bridge = { save: (x) => fetch(`/api/answers?t=${t}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(x) }).then((r) => { if (!r.ok) throw r.status; }) };
-  const es = new EventSource(`/api/events?t=${t}`); es.onmessage = (e) => newer(JSON.parse(e.data)); es.onopen = () => { if (st.rev) push(); };
+  // One at a time, so each sends only what the one before did not.
+  let line = Promise.resolve(); const own = ["answers", "notes", "asks", "files", ...(boot.host ? ["sent", "tone", "tz", "at"] : [])];
+  link = "server"; bridge = { save: () => (line = line.catch(() => {}).then(async () => {
+    const ops = QA.diff(base, clone(st)).filter((o) => own.includes(o.p[0])); if (!ops.length) return;
+    const r = await fetch(`/api/answers?t=${t}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ session: S.id, ops }) }); if (!r.ok) throw r.status; merge(await r.json());
+  })) };
+  if (boot.shared) { const n = h("input", { type: "text", maxLength: 40, placeholder: "So others know who wrote what", "aria-label": "Your name" }); n.value = me.name;
+    n.onchange = () => { me.name = n.value.trim(); try { localStorage.setItem("qa:me", JSON.stringify(me)); } catch { /* until the page closes */ } for (const x of [...st.notes, ...st.asks, ...Object.values(st.answers).flatMap((a) => a.added || [])]) if (x.by === me.id) x.who = sign().who; save(); paint(); };
+    $("me").append("Your name", n); $("me").hidden = false; }
+  const es = new EventSource(`/api/events?t=${t}`); es.onmessage = (e) => newer(JSON.parse(e.data)); es.addEventListener("answers", (e) => merge(JSON.parse(e.data))); es.onopen = () => { if (st.rev) push(); };
   paint();
 } else if (window.claude && window.claude.use) (async () => {
   assetsKnown = window.claude.use("assets").then((a) => { assets = a; }).catch(() => {});

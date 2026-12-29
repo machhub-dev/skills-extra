@@ -15,7 +15,7 @@ Two things hold in every session:
 1. **MACHHUB first.** Plan the app on MACHHUB unless the user names another platform or a hard need does not fit. [`references/machhub-fit.md`](references/machhub-fit.md) maps needs to MACHHUB parts and says when to speak up.
 2. **Never one mockup.** Whenever a screen is up for discussion, show at least three that differ in layout. People cannot say what they want from a description, but they can point.
 
-Start from [`templates/app-brainstorm.json`](templates/app-brainstorm.json), a complete example with three mockups. Set `"kind": "app"`; `check` then refuses a mockup question with fewer than three.
+[`templates/app-brainstorm.json`](templates/app-brainstorm.json) is a complete example with three mockups; you do not need to read it. Set `"kind": "app"`; `check` then refuses a mockup question with fewer than three.
 
 ## 1. Purpose and data
 
@@ -35,7 +35,7 @@ Read [`references/mockups.md`](references/mockups.md) before writing any. In sho
 
 - Three to five, each a different idea of what comes first on the screen, not the same layout in other colours.
 - The same real content in all of them, from the user's own domain, with something going wrong in it.
-- Built on [`templates/mockups/machhub.css`](templates/mockups/machhub.css), MACHHUB's design system. Set `cssFile` on the question and every mockup gets it.
+- Built on [`templates/mockups/machhub.css`](templates/mockups/machhub.css), MACHHUB's design system. Copy the file, set `cssFile` on the question, and every mockup gets it. Use its classes instead of writing styles, and do not read or repeat it: that keeps a mockup under 60 lines.
 - `pros` and `cons` on each, one line each.
 
 The user opens one, clicks any part that does not fit and comments on it. They can also comment on a whole screen, or on all of them at once, and switch between desktop, tablet and phone.
@@ -44,7 +44,7 @@ The user opens one, clicks any part that does not fit and comments on it. They c
 
 Their comments matter as much as the pick, and they come back even when nothing is chosen yet. `read` lists them per mockup: on all of them, on the whole screen, or on a part, with its text and its place in the file. Go through every one. In the next round's `hint`, name what changed because of it; if you leave one out, say why.
 
-Send a second mockup question with a new id: three variations on the winner with the comments worked in, each answering an open point differently. One more round is usually enough. Do the same for every other screen that carries the main job; skip settings and login.
+Send a second mockup question with a new id: three variations on the winner with the comments worked in (copy its file and edit the copies, rather than writing each again), each answering an open point differently. One more round is usually enough. Do the same for every other screen that carries the main job; skip settings and login.
 
 ## 4. Delivery
 

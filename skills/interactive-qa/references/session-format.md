@@ -1,5 +1,7 @@
 # Session format
 
+For what `SKILL.md` does not cover. Read the section you need.
+
 `session.json` is yours. The page writes the user's side to `session.answers.json` and never touches your file. `qa.mjs check` enforces what follows.
 
 ```json
@@ -81,15 +83,7 @@ Use `"other"` as the value for "Something else".
 
 ## What the page does by itself
 
-- **Change of mind.** Replacing an answer after moving on, or after sending, keeps the old one, asks for a reason (optional) and flags the answers that depended on it. "Put it back" undoes it.
-- **Notes and other ideas**, on a question or loose. "Not sure yet" parks a question without losing the answer.
-- **Comments on mockups**, on a clicked part, on a whole screen, or on all of them. They are sent whether or not a mockup is chosen.
-- **The board** of an `ideas` question: notes can be dragged, or moved with the list on each note on a phone or by keyboard. Groups, marks and reasons go into the map and the spec.
-- **One question at a time**, with Back and Next. The map and the steps lead back to any earlier question.
-- **A sidebar for each question**: ask about it, add a note, suggest another idea. Earlier questions, answers and notes stay there.
-- **The map** follows every answer.
-- **The spec** is a folder of files that follows every answer too: `README.md` with a table of all decisions, `decisions/` with one file per group, `open-points.md`, `notes.md`, and the chosen mockups in `screens/`. It shows the `hint` of a chosen option, so write hints that say what the choice means. `qa.mjs spec` writes the same folder to disk.
-- **Light and dark**: starts on the device's setting, with a button to switch.
+Do not build or explain these: notes and other ideas, "Not sure yet", changes of mind with a reason and "Put it back", comments on mockup parts, attachments, the map, light and dark, and the spec folder (`README.md`, `decisions/`, `open-points.md`, `notes.md`, `screens/`, `attachments/`). The spec shows the `hint` of a chosen option, so write hints that say what the choice means.
 
 ## Files a mockup may use
 

@@ -10,7 +10,8 @@
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { get } from "node:http";
+import { get, request } from "node:http";
+import { networkInterfaces } from "node:os";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -187,6 +188,64 @@ test("the board: notes are added, dragged into named groups, moved by list, mark
 
   // On a phone and in dark: nothing sticks out, and the lists do the moving.
   const small = await open(file(qa("build", s).trim()), { width: 360, height: 780, colorScheme: "dark", hasTouch: true, isMobile: true }); const y = await to(small, "ideas"); await y.locator(".stick").first().getByRole("combobox").selectOption("+"); await small.keyboard.type("One"); assert.ok(await small.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await snap(small, "board-360"); await small.done();
+});
+
+test("a shared page: several people on the network fill one board at once, and only this computer sends it", async (t) => {
+  const lan = Object.values(networkInterfaces()).flat().find((x) => x.family === "IPv4" && !x.internal)?.address; if (!lan) return t.skip("this computer has no network address");
+  const s = session("shared", "ideas"), url = qa("start", s, "--port", "0").trim(), far = url.replace("127.0.0.1", lan), port = new URL(url).port;
+  const code = (host, path, headers = {}, body) => new Promise((ok, no) => { const r = request({ host, port, path, headers, method: body ? "POST" : "GET" }, (x) => { x.resume(); ok(x.statusCode); }); r.on("error", no); r.end(body); });
+  try {
+    await assert.rejects(code(lan, "/"), /ECONNREFUSED/);
+    const host = await open(url); await to(host, "ideas");
+    // Sharing what is already open keeps the link, and the open page carries on.
+    const out = qa("start", s, "--share", lan); assert.ok(out.includes(url) && out.includes(far), out); assert.equal(qa("start", s).trim(), out.trim());
+    const q = new URL(url).search; assert.equal(await code(lan, "/"), 403); assert.equal(await code(lan, `/${q}`, { host: `evil.example:${port}` }), 403); assert.equal(await code(lan, `/${q}`, { origin: "http://evil.example" }), 403); assert.equal(await code(lan, `/${q}`), 200);
+    await host.reload(); const x = await to(host, "ideas"), guest = await open(far, { width: 1500 }), y = await to(guest, "ideas"), note = (z, n) => z.locator(".stick").filter({ hasText: n }), add = async (p, z, text) => { await z.getByPlaceholder("Add your own idea").fill(text); await p.keyboard.press("Enter"); };
+    // The test's own browser is on this computer; play a guest by turning its part off.
+    await guest.route((u) => u.pathname === "/", async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace('"host":true', '"host":false') }); }); await guest.reload(); await to(guest, "ideas");
+    await guest.getByLabel("Your name").fill("Ana"); await guest.keyboard.press("Tab"); assert.equal(await guest.locator("#send").isVisible(), false); assert.equal(await host.locator("#send").isVisible(), true);
+    // The very first note from each, at the same moment: neither is lost.
+    await Promise.all([add(host, x, "Label the shelves"), add(guest, y, "Weekly walk")]);
+    for (const [z, mine, other, who] of [[x, "Label the shelves", "Weekly walk", "Ana"], [y, "Weekly walk", "Label the shelves", "Host"]]) { await note(z, mine).getByText("Yours").waitFor(); await note(z, other).locator(".who").getByText(new RegExp(`^${who}`)).waitFor(); assert.equal(await z.locator(".stick").count(), 8); }
+    assert.equal(await note(y, "Label the shelves").getByRole("button", { name: /^Remove/ }).count(), 0);
+    // Someone else's change does not disturb what is being typed; it shows once the box is left.
+    await note(x, "Scan a code").getByRole("button", { name: "Keep" }).click(); const why = note(x, "Scan a code").getByPlaceholder("Why? (optional)"); await why.focus(); await host.keyboard.type("The count ");
+    await note(y, "Weekly walk").getByRole("combobox").selectOption("+"); await guest.keyboard.type("Look more often"); await note(y, "supplier fill").getByRole("button", { name: "Drop" }).click(); await eventually(async () => assert.match(await host.locator("#map").innerText(), /Look more often/));
+    await host.keyboard.type("is right"); assert.equal(await why.inputValue(), "The count is right"); assert.equal(await note(x, "supplier fill").getAttribute("data-v"), ""); await host.keyboard.press("Tab"); await eventually(async () => assert.equal(await note(x, "supplier fill").getAttribute("data-v"), "drop")); assert.equal(await why.inputValue(), "The count is right");
+    await eventually(async () => assert.equal(await note(y, "Scan a code").getByPlaceholder("Why? (optional)").inputValue(), "The count is right"));
+    // An ordinary question follows too, and marking a board is not a change of mind.
+    await (await to(guest, "problem")).getByLabel(/nobody finds it/).check(); await eventually(async () => assert.equal(await host.locator("#q-problem").getByLabel(/nobody finds it/).isChecked(), true)); assert.equal(await x.getByText(/^Changed from/).count(), 0);
+    // A guest who drops off the network keeps working, and both sides' changes survive.
+    await to(guest, "ideas"); await guest.context().setOffline(true); await add(guest, y, "Written on the train"); await add(host, x, "Written at the desk"); await guest.context().setOffline(false); await add(guest, y, "Back again");
+    for (const z of [x, y]) for (const n of ["Written on the train", "Written at the desk", "Back again"]) await note(z, n).waitFor();
+    await guest.reload(); await to(guest, "ideas"); assert.equal(await y.locator(".stick").count(), 11);
+    await (y.page()).getByRole("button", { name: "Add a note" }).locator("visible=true").click(); await y.getByLabel(/^Add a note/).fill("Ask the night shift"); await y.getByRole("button", { name: "Save note" }).click(); await x.getByText("Side note, Ana").waitFor(); await snap(guest, "shared");
+    // Junk that reaches the server changes nothing it should not.
+    const post = (ops) => code(lan, `/api/answers${q}`, {}, JSON.stringify({ session: "fewer-stockouts", ops })); assert.equal(await post([{ p: ["__proto__", "x"], v: 1 }, { p: ["session"], v: "other" }, { p: ["answers", "gone", "value"], v: 1 }]), 200); assert.equal(await post([{ p: ["notes"], v: "none" }]), 400); assert.equal(await code(lan, `/api/answers${q}`, {}, "{"), 400);
+    await host.locator("#send").click(); const got = await wait(s, 8);
+    for (const w of ["anyone with the link may have written", 'Weekly walk (no mark, group "Look more often", added by Ana)', "Label the shelves (no mark, added by Host)", "The count is right", "Ask the night shift (on: Which ideas are worth a closer look?) (from Ana)"]) assert.ok(got.includes(w), `${w}\n${got}`);
+    await host.context().close(); await guest.context().close();
+  } finally { qa("stop", s); }
+  await eventually(() => assert.rejects(code(lan, "/"), /ECONNREFUSED/)); assert.match(fails("start", s, "--share", "203.0.113.9"), /not an address of this computer/);
+});
+
+test("wait prints only what is new, so a long session stays cheap for the agent", async () => {
+  const s = session("lean", "ideas"), at = s.replace(".json", ".answers.json"), id = "fewer-stockouts"; let rev = 0;
+  const say = (more) => writeFileSync(at, JSON.stringify({ v: 1, session: id, rev: ++rev, tone: "plain", answers: {}, notes: [], asks: [], files: [], ...more }));
+  const a = { problem: { value: "empty" }, success: { value: "No line stops in March" } }, notes = [{ id: "n1", kind: "note", text: "Ask the night shift" }];
+  say({ answers: a, notes, sent: { rev: 1 } }); const first = await wait(s, 2); assert.match(first, /No line stops in March/); assert.match(first, /night shift/);
+  // A question on the way: that question alone.
+  const asks = [{ id: "k1", q: "limit", text: "Which budget?" }]; say({ answers: a, notes, asks, sent: { rev: 1 } }); const ask = await wait(s, 2); assert.match(ask, /`k1` on `limit`: Which budget\?/); assert.doesNotMatch(ask, /March|night shift/);
+  // The next answers: the one that changed, what was added, and what was taken back.
+  say({ answers: { ...a, success: { value: "Fewer rush orders" } }, notes: [], asks, sent: { rev: 3 } }); const next = await wait(s, 2);
+  assert.match(next, /Fewer rush orders/); assert.match(next, /No longer there\n\n- Ask the night shift/); assert.doesNotMatch(next, /shelf is empty|March/); assert.ok(next.length < first.length); assert.match(qa("read", s), /shelf is empty/);
+});
+
+test("the page as downloaded takes questions pasted from a chat that cannot run code", async () => {
+  const page = await open(pathToFileURL(join(root, "skills/interactive-qa/templates/qa-session.html")).href), box = page.getByLabel("Questions from the chat"), go = page.getByRole("button", { name: "Start" });
+  await box.fill('{"v":1,"id":"x"'); await go.click(); await page.getByText(/not a complete set/).waitFor();
+  await box.fill("Here you go:\n```json\n" + readFileSync(join(root, "skills", samples.ideas), "utf8") + "\n```"); await go.click();
+  await page.locator("#q-problem").getByLabel(/shelf is empty/).check(); await page.reload(); assert.equal(await page.locator("#q-problem").getByLabel(/shelf is empty/).isChecked(), true); assert.equal(await page.locator("#send").innerText(), "Copy for the chat"); await page.done();
 });
 
 test("works where storage and the clipboard are blocked, as in a sandboxed preview", async () => {

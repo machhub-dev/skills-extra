@@ -34,6 +34,8 @@ The last three need `interactive-qa` installed. Answers return to the agent live
 node skills/interactive-qa/scripts/qa.mjs start skills/app-brainstorm/templates/app-brainstorm.json --open
 ```
 
+Add `--share` to fill in one board together with people on the same network. It prints a second link for them. Anyone with that link can read and change the answers, and the connection is not encrypted, so use it on a network you trust.
+
 ## Install
 
 Any agent, with GitHub CLI 2.90+:
