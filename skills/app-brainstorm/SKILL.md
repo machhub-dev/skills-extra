@@ -3,7 +3,7 @@ name: app-brainstorm
 description: "Brainstorm an application before building it, with MACHHUB as the default platform: purpose, people, data, screens and delivery on an interactive page, and always three or more UI mockups in MACHHUB's design system to compare, comment on, mix and choose. Use when the user wants to plan, design, scope or prototype an app, a screen, a dashboard, an internal tool or a UI, says 'I want an app that…', asks what it could look like, or asks for mockups, wireframes or design options, even if they do not name MACHHUB."
 license: MPL-2.0
 metadata:
-  related_skills: "interactive-qa, decision-map, brainstorm-board, scada-hmi-basics, machhub-sdk-architecture, machhub-collection-json, machhub-sveltekit-svelte"
+  related_skills: "interactive-qa, think-first, decision-map, brainstorm-board, scada-hmi-basics, machhub-sdk-architecture, machhub-collection-json, machhub-sveltekit-svelte"
 ---
 
 # App brainstorm
@@ -19,7 +19,7 @@ Two things hold in every session:
 
 ## 1. Purpose and data
 
-First round, three to six questions: the one job the first version must do, who does it and on what device, where the data comes from, who may change it. Read the project first. Do not ask what the code, the collections or the namespace already tell you.
+First round, three to six questions: the one job the first version must do, who does it and on what device, where the data comes from, who may change it. Read the project first, and the brief if `think-first` left one. Do not ask what the brief, the code, the collections or the namespace already tell you.
 
 Ask in the user's words and keep the MACHHUB terms for the `verbose` text. "By the machine" is an answer. "By a tag-change trigger" is how you build it.
 
