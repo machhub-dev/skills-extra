@@ -1,6 +1,6 @@
 # From needs to MACHHUB
 
-Use this to plan the app, and to write the `technical` explanations. The skills named here are in the core plugin, [machhub-dev/plugins](https://github.com/machhub-dev/plugins), unless marked "extra". Check details there before promising them: this page is a map, not the reference.
+Use this to plan the app, and to write the `verbose` explanations. The skills named here are in the core plugin, [machhub-dev/plugins](https://github.com/machhub-dev/plugins), unless marked "extra". Check details there before promising them: this page is a map, not the reference.
 
 | The user needs | On MACHHUB | Skill |
 |---|---|---|

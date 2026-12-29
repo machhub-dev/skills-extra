@@ -40,12 +40,12 @@ For ChatGPT canvas, Gemini Canvas, or any chat that can show an HTML file.
 
 **You can run code here:** `build`, then give the user the HTML file. This costs almost no output.
 
-**You can only write into the canvas:** copy [`../templates/qa-session.html`](../templates/qa-session.html) into it exactly, and replace only the JSON in the block with `id="qa-data"`. Write `<` inside that block as `\u003c`. The page is about 60 KB, so do this once per session.
+**You can only write into the canvas:** copy [`../templates/qa-session.html`](../templates/qa-session.html) into it exactly, and replace only the JSON in the block with `id="qa-data"`. Write `<` inside that block as `\u003c`. The page is about 100 KB, so do this once per session.
 
 Because each round costs the user a paste:
 
 - Put the whole conversation you can foresee in one page, and let `showIf` open the right questions.
 - The user presses "Copy for the chat" and pastes. The text holds the readable answers and, at the end, a `json qa-answers` block with the full state.
-- For another round, change only the session block. Previews can lose their storage when they reload, so put the pasted state in too: `{"session": {…}, "answers": {…}}`. `build --answers pasted.txt` does this for you.
+- For another round, or to add the `files` of the spec, change only the session block. Previews can lose their storage when they reload, so put the pasted state in too: `{"session": {…}, "answers": {…}}`. `build --answers pasted.txt` does this for you.
 
-If the preview blocks the clipboard, the page shows the text to copy by hand. If the preview shows nothing at all, offer the HTML file to open in a normal browser. If that fails as well, ask the questions in chat, a few at a time, with the same two-voice explanations.
+If the preview blocks the clipboard, the page shows the text to copy by hand. If the preview shows nothing at all, offer the HTML file to open in a normal browser. If that fails as well, ask the questions in chat, a few at a time, with the same plain and verbose explanations.

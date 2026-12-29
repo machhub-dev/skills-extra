@@ -23,10 +23,10 @@ Four skills that replace a wall of questions in chat with a page in the platform
 
 | Skill | For |
 |---|---|
-| [`interactive-qa`](skills/interactive-qa/SKILL.md) | The page and how to run it: forms (short and long text, single and multiple choice, number, date, time, datetime), side notes, other ideas, changes of mind, explanations from plain to technical, a diagram or picture where words fall short, a live decision map and summary. |
+| [`interactive-qa`](skills/interactive-qa/SKILL.md) | The page and how to run it: forms (short and long text, single and multiple choice, number, date, time, datetime), one question at a time with a sidebar to ask, note or suggest, changes of mind, explanations from plain to verbose, a diagram or picture where words fall short, a live decision map, and the final spec as a folder of Markdown files. |
 | [`decision-map`](skills/decision-map/SKILL.md) | Decisions that hang together: branches, paths not taken, what to check again after a change, and the record at the end. |
 | [`brainstorm-board`](skills/brainstorm-board/SKILL.md) | Brainstorming in clear steps: frame, sort, stretch, choose, first step. |
-| [`app-brainstorm`](skills/app-brainstorm/SKILL.md) | Planning an app, on MACHHUB by default, with at least three UI mockups in MACHHUB's design system to compare, comment on and mix. |
+| [`app-brainstorm`](skills/app-brainstorm/SKILL.md) | Planning an app, on MACHHUB by default, with at least three UI mockups in MACHHUB's design system to compare, comment on part by part, and mix. |
 
 The last three need `interactive-qa` installed. Answers return to the agent live from a local page (needs Node 18+), through a Claude artifact's database, or by copy and paste from a single HTML file. Try it:
 

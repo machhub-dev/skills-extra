@@ -5,13 +5,14 @@
 //   start   <session.json> [--port N] [--open]   serve the page in the background, print its URL
 //   serve   <session.json> [--port N]            the same in the foreground
 //   wait    <session.json> [--timeout SECONDS]   block until the user sends or asks, then print what is new
-//   add     <session.json> <patch.json | ->      merge groups, questions, replies, summary by id
+//   add     <session.json> <patch.json | ->      merge groups, questions, replies, files, summary
 //   read    <session.json> [--json]              print the answers so far
+//   spec    <session.json> -o DIR                write the spec: the folder the page shows
 //   build   <session.json> [-o page.html]        write one self-contained page (artifact, canvas, file)
 //   inline  <session.json>                       print the session with mockup files read in
 //   stop    <session.json>
 //
-// read and build take --answers FILE: answers from elsewhere, as JSON or as the
+// read, spec and build take --answers FILE: answers from elsewhere, as JSON or as the
 // text the page's Copy button gives.
 //
 // Files next to session.json: session.answers.json (the user's, written by the
@@ -20,7 +21,7 @@
 
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,7 +36,7 @@ const [cmd, file, ...rest] = process.argv.slice(2);
 const flag = (name) => rest.includes(name);
 const value = (name, or) => { const i = rest.indexOf(name); return i < 0 ? or : rest[i + 1]; };
 const die = (msg, code = 1) => { console.error(msg); process.exit(code); };
-if (!cmd || !file || cmd === "--help") die("Usage: qa.mjs check|start|serve|wait|add|read|build|inline|stop <session.json> [options]. See the top of this file.");
+if (!cmd || !file || cmd === "--help") die("Usage: qa.mjs check|start|serve|wait|add|read|spec|build|inline|stop <session.json> [options]. See the top of this file.");
 
 const path = resolve(file);
 const beside = (name) => join(dirname(path), `${basename(path, ".json")}.${name}.json`);
@@ -53,6 +54,7 @@ const IMAGES = { png: "png", jpg: "jpeg", jpeg: "jpeg", webp: "webp", gif: "gif"
 function load(raw = json(path)) {
   for (const q of Array.isArray(raw?.questions) ? raw.questions : []) for (const o of q.options || []) if (o.file) { o.html = readFileSync(resolve(dirname(path), o.file), "utf8"); delete o.file; }
   for (const q of Array.isArray(raw?.questions) ? raw.questions : []) if (q.cssFile) { q.css = readFileSync(resolve(dirname(path), q.cssFile), "utf8"); delete q.cssFile; }
+  for (const f of list(raw?.files)) if (f.file) { f.text = readFileSync(resolve(dirname(path), f.file), "utf8"); delete f.file; }
   for (const f of figures(raw)) {
     const at = resolve(dirname(path), f.file), kind = f.file.split(".").pop().toLowerCase();
     if (kind === "svg") f.svg = readFileSync(at, "utf8").replace(/^[\s\S]*?(?=<svg\b)/, ""); else if (IMAGES[kind]) f.src = `data:image/${IMAGES[kind]};base64,${readFileSync(at).toString("base64")}`; else throw new Error(`${f.file}: use png, jpg, webp, gif or svg.`);
@@ -81,7 +83,7 @@ const alive = async (i) => { try { return (await fetch(`http://127.0.0.1:${i.por
 async function serve() {
   let session = checked(), stamp = 0, last = Date.now();
   const token = json(SERVER, {}).token || randomBytes(18).toString("base64url"), clients = new Set();
-  const signature = () => { const s = json(path); return [path, ...figures(s).map((f) => resolve(dirname(path), f.file)), ...s.questions.flatMap((q) => [q.cssFile, ...(q.options || []).map((o) => o.file)].filter(Boolean).map((f) => resolve(dirname(path), f)))].map((p) => statSync(p).mtimeMs).join(); };
+  const signature = () => { const s = json(path); return [path, ...[...figures(s), ...list(s.files).filter((f) => f.file)].map((f) => resolve(dirname(path), f.file)), ...s.questions.flatMap((q) => [q.cssFile, ...(q.options || []).map((o) => o.file)].filter(Boolean).map((f) => resolve(dirname(path), f)))].map((p) => statSync(p).mtimeMs).join(); };
   stamp = signature();
   const srv = createServer((req, res) => {
     const url = new URL(req.url, "http://x"), port = srv.address().port;
@@ -150,15 +152,19 @@ const commands = {
   },
   add() {
     const patch = JSON.parse(readFileSync(rest[0] === "-" || !rest[0] ? 0 : rest[0], "utf8")), s = json(path);
-    const idOf = { groups: "id", questions: "id", replies: "to" };
+    const idOf = { groups: "id", questions: "id", replies: "to", files: "path" };
     for (const [k, v] of Object.entries(patch)) {
       if (!idOf[k]) { s[k] = k === "summary" ? { ...v, at: new Date().toISOString() } : v; continue; }
       const list = (s[k] ||= []);
-      for (const x of v) { const i = list.findIndex((y) => y[idOf[k]] === x[idOf[k]]); if (i < 0) list.push(x); else list[i] = { ...list[i], ...x }; }
+      for (const x of v) { if (k === "files") x.at = new Date().toISOString(); const i = list.findIndex((y) => y[idOf[k]] === x[idOf[k]]); if (i < 0) list.push(x); else list[i] = { ...list[i], ...x }; }
     }
     checked(structuredClone(s)); put(path, s); console.log(`✓ ${s.questions.length} questions; the open page updates by itself.`);
   },
   read() { const s = load(), a = answers(s); console.log(flag("--json") ? JSON.stringify(a, null, 2) : QA.markdown(s, a)); },
+  spec() {
+    const s = checked(), out = value("-o"); if (!out) die("Say where: spec <session.json> -o DIR");
+    for (const f of QA.files(s, answers(s))) { const to = resolve(out, f.path); mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, f.text); console.log(join(out, f.path)); }
+  },
   inline() { console.log(JSON.stringify(checked())); },
   build() {
     const s = checked(), a = value("--answers") || existsSync(ANSWERS) ? answers(s) : null, out = resolve(value("-o", join(dirname(path), `${basename(path, ".json")}.html`)));

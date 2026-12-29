@@ -39,13 +39,22 @@ function session(name, sample) {
   const file = join(at, "session.json"); cpSync(join(root, "skills", samples[sample]), file); return file;
 }
 async function open(url, { width = 1280, height = 900, init, ...more } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height }, ...more }), page = await ctx.newPage(), errors = [];
+  const ctx = await browser.newContext({ viewport: { width, height }, ...more }), page = await ctx.newPage(), errors = []; page.setDefaultTimeout(8000);
   // The page must read well without its web fonts, and tests must not need the network.
   if (!shots) await ctx.route(/^https:/, (r) => r.fulfill({ contentType: "text/css", body: "" }));
   page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   if (init) await page.addInitScript(init);
   await page.goto(url); page.done = async () => { assert.deepEqual(errors, []); await ctx.close(); }; return page;
 }
+// One question shows at a time: walk to it with Back and Next, as a person would.
+async function to(page, id) {
+  const q = page.locator(`#q-${id}`), next = page.locator("#next"), back = page.locator("#back"); await page.locator("#form .q:not([hidden])").waitFor({ state: "attached" });
+  if (!(await next.isVisible())) await back.click();
+  while (!(await q.isVisible()) && (await back.isEnabled())) await back.click();
+  for (let i = 0; i < 30 && !(await q.isVisible()); i++) await next.click();
+  assert.ok(await q.isVisible(), `question ${id}`); return q;
+}
+const spec = async (page, path) => { await page.locator("#tabs").getByRole("button", { name: "Spec" }).click(); if (path) await page.locator(`[data-path="${path}"]`).click(); return page.locator("#file"); };
 const file = (p) => pathToFileURL(p).href;
 const snap = async (page, name) => shots && page.screenshot({ path: join(shots, `${name}.png`), fullPage: true });
 const eventually = async (f) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i > 40) throw e; await new Promise((r) => setTimeout(r, 100)); } };
@@ -53,53 +62,54 @@ const eventually = async (f) => { for (let i = 0; ; i++) try { return await f();
 test("every question type, branching, change of mind and notes, over the local server", async () => {
   const s = session("server", "form"), url = qa("start", s, "--port", "0").trim(), page = await open(url);
   try {
-    const q = (id) => page.locator(`#q-${id}`);
-    assert.equal(await q("trainer").isVisible(), false);
-    await q("format").getByLabel("Training").check();
-    await q("trainer").getByRole("textbox").fill("A facilitator");
-    await q("needs").getByLabel("Breakout rooms").check();
-    await q("needs").getByLabel("Something else").check();
-    await q("needs").getByLabel(/Your own answer/).fill("Good coffee");
-    await q("people").getByRole("spinbutton").fill("1");
-    await q("people").getByText("Must be 2 or more.").waitFor();
-    await q("people").getByRole("spinbutton").fill("24");
-    await q("budget").getByRole("spinbutton").fill("30000");
-    await q("day").locator("input").fill("2027-03-04");
-    await q("start").locator("input").fill("09:30");
-    await q("deadline").locator("input").fill("2027-01-20T17:00");
-    await q("avoid").getByRole("textbox").fill("Too many slides\nNo breaks");
+    const q = (id) => to(page, id), onMap = (id) => page.locator(`#map [data-q="${id}"]`);
+    assert.equal(await page.locator("#form .q:visible").count(), 1); assert.equal(await onMap("trainer").count(), 0); assert.ok(await page.locator("#back").isDisabled());
+    await (await q("format")).getByLabel("Training").check();
+    await page.locator("#next").click(); await page.locator("#q-trainer").getByRole("textbox").first().fill("A facilitator");
+    let x = await q("needs"); await x.getByLabel("Breakout rooms").check(); await x.getByLabel("Something else").check(); await x.getByLabel(/Your own answer/).fill("Good coffee");
+    x = await q("people"); await x.getByRole("spinbutton").fill("1"); await x.getByText("Must be 2 or more.").waitFor(); await x.getByRole("spinbutton").fill("24");
+    await (await q("budget")).getByRole("spinbutton").fill("30000");
+    await (await q("day")).locator("input").fill("2027-03-04");
+    await (await q("start")).locator("input").fill("09:30");
+    await (await q("deadline")).locator("input").fill("2027-01-20T17:00");
+    await (await q("avoid")).locator(".field textarea").fill("Too many slides\nNo breaks");
     await page.locator("#map").getByText("Training", { exact: true }).waitFor();
 
-    // Change of mind: the old answer is kept, the branch closes, dependants are flagged.
-    await q("format").getByLabel("Planning the year").check();
-    await q("format").getByText("Changed from “Training”.").waitFor();
-    await q("format").getByLabel(/Why you changed/).fill("The board asked for it");
-    assert.equal(await q("trainer").isVisible(), false);
-    await q("budget").getByText("Is this still right?").waitFor();
-    assert.equal(await page.locator("#map li.was").innerText(), "Training");
-    await q("budget").getByRole("button", { name: "Still right" }).click();
-    await q("day").getByRole("button", { name: "Not sure yet" }).click();
-    await q("people").getByRole("button", { name: "Another idea" }).click();
-    await q("people").getByPlaceholder(/alternative/).fill("Two smaller groups"); await q("people").getByRole("button", { name: "Save idea" }).click();
+    // Change of mind, reached from the map: the old answer is kept, the branch closes, dependants are flagged.
+    await onMap("format").click(); x = page.locator("#q-format");
+    await x.getByLabel("Planning the year").check();
+    await x.getByText("Changed from “Training”.").waitFor();
+    await x.getByLabel(/Why you changed/).fill("The board asked for it"); await snap(page, "form");
+    assert.equal(await onMap("trainer").count(), 0); assert.equal(await page.locator("#map li.was").innerText(), "Training");
+    await x.getByRole("button", { name: "Total budget" }).click(); x = page.locator("#q-budget"); await x.getByText("Is this still right?").waitFor();
+    await x.getByRole("button", { name: "Still right" }).click();
+    await (await q("day")).getByRole("button", { name: "Not sure yet" }).click();
+    x = await q("people"); await x.getByRole("button", { name: "Another idea" }).click();
+    await x.getByPlaceholder(/alternative/).fill("Two smaller groups"); await x.getByRole("button", { name: "Save idea" }).click(); await x.locator(".talk").getByText("Two smaller groups").waitFor();
     await page.getByRole("button", { name: "Side note" }).click(); await page.locator("#nt").fill("Check school holidays"); await page.getByRole("button", { name: "Save note" }).click();
-    await snap(page, "form");
 
     await page.getByRole("button", { name: "Send answers" }).click();
     const got = await wait(s, 8);
-    for (const t of ["The user sent", "(`format`): Planning the year", "Training → Planning the year. Why: The board asked for it", "Breakout rooms, Good coffee", "24 people", "30000 MYR", "09:30", "2027-01-20 17:00", "Too many slides / No breaks", "leaning to 2027-03-04", "Two smaller groups (on: How many people?)", "Check school holidays", "Who should lead the training?: A facilitator"]) assert.ok(got.includes(t), `${t}\n---\n${got}`);
+    for (const t of ["The user sent", "(`format`): Planning the year", "Training → Planning the year. Why: The board asked for it", "Breakout rooms, Good coffee", "24 people", "30000 MYR", "09:30", "Wed 20 Jan 2027, 17:00", "Too many slides / No breaks", "leaning to Thu 4 Mar 2027", "Two smaller groups (on: How many people?)", "Check school holidays", "Who should lead the training?: A facilitator"]) assert.ok(got.includes(t), `${t}\n---\n${got}`);
     assert.match(await wait(s, 0), /Nothing new/);
 
     // A question about a question comes back at once, and the reply shows up live.
-    await q("budget").getByRole("button", { name: "Ask about this" }).click(); await q("budget").getByPlaceholder("What is unclear?").fill("Is tax included?"); await q("budget").getByRole("button", { name: "Ask", exact: true }).click();
+    x = await q("budget"); await x.getByPlaceholder("What is unclear?").fill("Is tax included?"); await x.getByRole("button", { name: "Ask", exact: true }).click();
     const asked = await wait(s, 8), id = asked.match(/- `(\w+)` on `budget`: Is tax/)[1];
-    execFileSync(process.execPath, [cli, "add", s, "-"], { input: JSON.stringify({ replies: [{ to: id, plain: "Yes, put the full amount.", technical: "Yes: gross, including SST." }], questions: [{ id: "town", group: "details", type: "short", title: "Which town?", clarify: { plain: "Near is cheaper.", technical: "Drives transport cost." } }], summary: { text: "A planning offsite for 24." } }) });
-    await q("budget").getByText("Yes, put the full amount.").waitFor(); await q("town").waitFor();
-    await page.locator("#sum").getByText("A planning offsite for 24.").waitFor();
-    await page.locator("#tone").getByRole("button", { name: "Technically" }).click();
-    await q("budget").getByText("Yes: gross, including SST.").waitFor();
-    await q("town").getByText("Drives transport cost.").waitFor();
+    execFileSync(process.execPath, [cli, "add", s, "-"], { input: JSON.stringify({ replies: [{ to: id, plain: "Yes, put the full amount.", verbose: "Yes: gross, including SST." }], questions: [{ id: "town", group: "details", type: "short", title: "Which town?", clarify: { plain: "Near is cheaper.", verbose: "Drives transport cost." } }], summary: { text: "A planning offsite for 24." } }) });
+    await x.getByText("Yes, put the full amount.").waitFor();
+    await page.locator("#tone").getByRole("button", { name: "Verbose" }).click(); await x.getByText("Yes: gross, including SST.").waitFor();
+    await (await q("town")).getByText("Drives transport cost.").waitFor();
+
+    // The spec: a folder that follows the answers, with the agent's own files in it.
+    execFileSync(process.execPath, [cli, "add", s, "-"], { input: JSON.stringify({ files: [{ path: "plan/venue.md", text: "# Venue brief\n\nFor **24** people. See [Shape](../decisions/01-shape.md).\n\n```\n<b>raw</b>\n```\n" }] }) });
+    let f = await spec(page); await f.getByText("A planning offsite for 24.").waitFor(); await f.getByRole("button", { name: "Venue brief" }).click(); await f.getByText("<b>raw</b>").waitFor(); if (shots) await page.screenshot({ path: join(shots, "spec-agent.png") });
+    await f.getByRole("button", { name: "Shape" }).click(); await f.getByText("Why: The board asked for it").waitFor(); await f.getByRole("button", { name: "Source" }).click(); await f.getByText("## Purpose").waitFor(); await f.getByRole("button", { name: "Preview" }).click(); await snap(page, "spec");
+    await page.locator('[data-path="open-points.md"]').click(); await f.getByText("leaning to Thu 4 Mar 2027").waitFor();
+    await page.locator('[data-path="decisions/01-shape.md"]').click(); await f.getByRole("button", { name: "Change: Purpose" }).click(); assert.ok(await page.locator("#q-format").isVisible());
+    const out = join(dirname(s), "out"); qa("spec", s, "-o", out); assert.match(readFileSync(join(out, "decisions/01-shape.md"), "utf8"), /\*\*Planning the year\*\*/); assert.match(readFileSync(join(out, "plan/venue.md"), "utf8"), /Venue brief/); assert.match(readFileSync(join(out, "README.md"), "utf8"), /\| \[Group size\]\(decisions\/02-details.md\) \| 24 people \|/);
     // Answers survive a reload.
-    await page.reload(); assert.equal(await q("people").getByRole("spinbutton").inputValue(), "24");
+    await page.reload(); assert.equal(await (await q("people")).getByRole("spinbutton").inputValue(), "24");
     await page.done();
   } finally { qa("stop", s); }
   assert.equal(existsSync(s.replace(".json", ".server.json")), false);
@@ -108,17 +118,17 @@ test("every question type, branching, change of mind and notes, over the local s
 test("a new question does not disturb the one being typed", async () => {
   const s = session("typing", "form"), page = await open(qa("start", s, "--port", "0").trim());
   try {
-    const box = page.locator("#q-avoid textarea"); await box.click(); await page.keyboard.type("Half a sen");
-    execFileSync(process.execPath, [cli, "add", s, "-"], { input: JSON.stringify({ questions: [{ id: "extra", group: "shape", type: "short", title: "Extra?", clarify: { plain: "a", technical: "b" } }] }) });
-    await page.locator("#q-extra").waitFor(); await page.keyboard.type("tence");
+    const box = (await to(page, "avoid")).locator(".field textarea"); await box.click(); await page.keyboard.type("Half a sen");
+    execFileSync(process.execPath, [cli, "add", s, "-"], { input: JSON.stringify({ questions: [{ id: "extra", group: "shape", type: "short", title: "Extra?", clarify: { plain: "a", verbose: "b" } }] }) });
+    await page.locator('#map [data-q="extra"]').waitFor(); await page.keyboard.type("tence");
     assert.equal(await box.inputValue(), "Half a sentence"); await page.done();
   } finally { qa("stop", s); }
 });
 
 test("going straight back to the first answer leaves no trace", async () => {
   const s = session("back", "form"), page = await open(file(qa("build", s).trim()));
-  const f = page.locator("#q-format");
-  await f.getByLabel("Training").check(); await page.locator("#q-people input").fill("9");
+  const f = await to(page, "format");
+  await f.getByLabel("Training").check(); await (await to(page, "people")).locator("input").fill("9"); await to(page, "format");
   await f.getByLabel("Planning the year").check(); await f.getByRole("button", { name: "Put it back" }).click();
   assert.equal(await f.getByLabel("Training").isChecked(), true); assert.equal(await f.getByText("Changed from").count(), 0); await page.done();
 });
@@ -137,7 +147,7 @@ test("the server refuses other sites and missing tokens", async () => {
 test("copy and paste: the copied text restores the session elsewhere", async () => {
   const s = session("copy", "ideas"), page = await open(file(qa("build", s).trim()), { init: () => { Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.copied = t; } } }); } });
   await page.locator("#q-problem").getByLabel(/shelf is empty/).check();
-  const idea = page.locator("#q-ideas");
+  const idea = await to(page, "ideas");
   await idea.getByRole("group", { name: /Set a minimum/ }).getByRole("button", { name: "Keep" }).click();
   await idea.getByRole("group", { name: /supplier/ }).getByRole("button", { name: "Drop" }).click();
   await idea.getByPlaceholder("Add your own idea").fill("Label <b>shelves</b>"); await page.keyboard.press("Enter");
@@ -149,14 +159,14 @@ test("copy and paste: the copied text restores the session elsewhere", async () 
   assert.ok(got.includes("Keep: Set a minimum for the 20 parts that stop a line, Label <b>shelves</b>; Drop: Let the supplier"), got);
   await page.done();
   const again = await open(file(qa("build", s, "--answers", text, "-o", join(dir, "again.html")).trim()));
-  await again.locator("#q-ideas").getByText("Label <b>shelves</b>").waitFor();
-  assert.equal(await again.locator("#q-problem input").first().isChecked(), true); await again.done();
+  await (await to(again, "ideas")).getByText("Label <b>shelves</b>").waitFor();
+  assert.equal(await (await to(again, "problem")).locator("input").first().isChecked(), true); await again.done();
 });
 
 test("works where storage and the clipboard are blocked, as in a sandboxed preview", async () => {
   const s = session("blocked", "form"), built = readFileSync(qa("build", s).trim(), "utf8"), page = await open("about:blank");
   await page.evaluate((html) => { const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts"); f.style.cssText = "width:900px;height:800px"; f.srcdoc = html; document.body.append(f); }, built);
-  const f = page.frameLocator("iframe"); await f.locator("#q-people input").fill("12");
+  const f = page.frameLocator("iframe"); await f.locator('#next').click(); await f.locator("#next").click(); await f.locator("#q-people input").fill("12");
   await f.getByRole("button", { name: "Copy for the chat" }).click();
   await f.getByLabel("Text to copy").waitFor(); assert.match(await f.getByLabel("Text to copy").inputValue(), /12 people/);
 });
@@ -167,39 +177,50 @@ test("a Claude artifact: answers go to its database, questions arrive from it, c
     const snapOf = (p) => ({ exists: !!docs[p], data: () => docs[p] });
     window.docs = docs; window.agent = (p, d) => { docs[p] = freeze(d); (subs[p] || []).forEach((f) => f(snapOf(p))); };
     docs["answers/main"] = freeze({ v: 1, session: "team-offsite", rev: 3, tone: "plain", answers: { people: { value: 40 } }, notes: [], asks: [], sent: null });
-    const sample = async () => {}; sample.json = async () => ({ plain: "Yes, everything.", technical: "Gross." });
+    const sample = async () => {}; sample.json = async () => ({ plain: "Yes, everything.", verbose: "Gross." });
     const db = { doc: (p) => ({ get: async () => snapOf(p), set: async (d) => window.agent(p, structuredClone(d)), onSnapshot: (f) => { (subs[p] ||= []).push(f); f(snapOf(p)); } }) };
     window.claude = { use: async (n) => ({ db, sample })[n] || null };
   } });
-  await page.locator("#q-people .unit").waitFor(); await eventually(async () => assert.equal(await page.locator("#q-people input").inputValue(), "40"));
-  await page.locator("#q-people input").fill("41");
+  await to(page, "people"); await eventually(async () => assert.equal(await page.locator("#q-people input").inputValue(), "40"));
+  await (await to(page, "people")).locator("input").fill("41");
   await page.getByRole("button", { name: "Send answers" }).click();
   await eventually(async () => assert.equal(await page.evaluate('docs["answers/main"].answers.people.value'), 41));
   assert.ok(await page.evaluate('docs["answers/main"].sent.rev'));
-  await page.locator("#q-budget").getByRole("button", { name: "Ask about this" }).click(); await page.getByPlaceholder("What is unclear?").fill("Tax?"); await page.getByRole("button", { name: "Ask", exact: true }).click();
+  { const b = await to(page, "budget"); await b.getByPlaceholder("What is unclear?").fill("Tax?"); await b.getByRole("button", { name: "Ask", exact: true }).click(); }
   await page.locator("#q-budget").getByText("Yes, everything.").waitFor();
   const more = JSON.parse(readFileSync(s, "utf8")); more.questions.push({ id: "town", type: "short", title: "Which town?" });
-  await page.evaluate((d) => window.agent("session/main", d), more); await page.locator("#q-town").waitFor(); await page.done();
+  await page.evaluate((d) => window.agent("session/main", d), more); await to(page, "town"); await page.done();
 });
 
-test("mockups: compare, enlarge, choose, borrow; nothing inside them runs or loads", async () => {
+test("mockups: compare, comment on a part, a screen and all of them, choose; nothing of theirs runs", async () => {
   const s = session("mock", "app"), d = JSON.parse(readFileSync(s, "utf8"));
   writeFileSync(join(dirname(s), "mockups/work-queue.html"), `${readFileSync(join(dirname(s), "mockups/work-queue.html"), "utf8")}<script>parent.postMessage("ran","*")</script>`);
   writeFileSync(s, JSON.stringify(d));
   const page = await open(file(qa("build", s).trim()), { init: () => { addEventListener("message", (e) => { if (e.data === "ran") window.ran = true; }); } });
-  const q = page.locator("#q-home"); assert.equal(await q.locator("iframe").count(), 3);
+  const q = await to(page, "home"); assert.equal(await q.locator("iframe").count(), 3);
   await q.locator("iframe").nth(1).contentFrame().getByText("Stopped by the operator").waitFor();
   assert.equal(await page.evaluate("!!window.ran"), false);
-  await q.getByRole("button", { name: "Enlarge Work queue" }).click(); await page.locator("#zoom").getByRole("button", { name: "Next" }).click();
-  await page.locator("#zoom").getByText("Shift timeline (3 of 3)").waitFor(); await snap(page, "zoom");
-  await page.locator("#zoom").getByRole("button", { name: "Choose this" }).click();
-  await q.getByRole("button", { name: "Chosen" }).waitFor();
-  await q.getByLabel("Take anything from the others?").fill("Status colours from the first");
-  await q.getByLabel("Comment on Work queue").fill("Too dense"); await snap(page, "app");
-  if (shots) await q.locator(".mocks").screenshot({ path: join(shots, "mocks.png") });
+  await q.getByRole("button", { name: "Open Work queue" }).click();
+  const z = page.locator("#zoom"), inside = () => z.locator("iframe").contentFrame(), write = async (t) => { await z.locator(".pop textarea").fill(t); await z.getByRole("button", { name: "Save" }).click(); };
+  await inside().getByText("Order a part").click(); await write("Only the planner orders");
+  assert.equal(await page.evaluate("!!window.ran"), false);
+  await inside().getByText("1.8 bar").click(); await z.getByRole("button", { name: "Select more around it" }).click(); await z.locator(".pop b").getByText("1.8 bar, normal is 3.0").waitFor(); await write("Show a trend");
+  await z.locator(".pin").nth(1).waitFor(); await snap(page, "review");
+  // Clicking elsewhere keeps what was typed; a comment can be edited and removed.
+  await inside().getByText("Mine 1").click(); await z.locator(".pop textarea").fill("Not needed"); await inside().getByText("Ravi, 09:14").click(); await z.locator(".pop b").getByText("Ravi, 09:14").waitFor(); if (shots) await page.screenshot({ path: join(shots, "comment.png") }); await z.getByRole("button", { name: "Cancel" }).click();
+  await z.locator(".pins button").nth(2).click(); await z.getByRole("button", { name: "Remove" }).click(); assert.equal(await z.locator(".pins li").count(), 2);
+  // By keyboard, too.
+  await inside().locator("body").focus(); await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter"); await z.locator(".pop b").getByText("MACHHUB").waitFor(); await page.keyboard.press("Escape"); assert.equal(await z.locator(".pop").count(), 0); assert.ok(await z.isVisible());
+  await z.getByLabel("Comment on Work queue").fill("Too dense"); await z.getByLabel("Comment on all of them").fill("Status colours from the first");
+  await z.getByRole("button", { name: "Done" }).click();
+  const record = () => page.evaluate(() => QA.markdown(JSON.parse(document.getElementById("qa-data").textContent).session, JSON.parse(localStorage.getItem("qa:maintenance-requests"))));
+  // Comments count before anything is chosen.
+  let o = await record(); for (const t of ["**All of them**: Status colours from the first", "**Work queue**, whole screen: Too dense", '**Work queue**, the part "Order a part": Only the planner orders (desktop size, `div:nth-child', "Show a trend"]) assert.ok(o.includes(t), `${t}\n${o}`);
+  await (await spec(page, "decisions/03-screens.md")).getByText("Only the planner orders").waitFor(); await to(page, "home");
+  await q.getByRole("button", { name: "2 parts commented" }).click(); await z.getByRole("button", { name: "Shift timeline" }).click(); await z.getByRole("button", { name: "Choose this" }).click(); await z.getByRole("button", { name: "Done" }).click();
+  await q.getByRole("button", { name: "Chosen" }).waitFor(); await snap(page, "app");
+  await (await spec(page, "screens/shift-timeline.html")).locator("iframe").contentFrame().getByText("Morning shift, Tuesday").waitFor(); if (shots) await page.screenshot({ path: join(shots, "spec-screen.png") }); await to(page, "home");
   await q.getByRole("button", { name: "Phone" }).click(); assert.equal(await q.locator("iframe").first().evaluate((e) => e.style.width), "390px");
-  const o = await page.evaluate(() => QA.markdown(JSON.parse(document.getElementById("qa-data").textContent).session, JSON.parse(localStorage.getItem("qa:maintenance-requests"))));
-  assert.ok(o.includes("Shift timeline. Take from the others: Status colours from the first. On Work queue: Too dense"), o);
   // The sandbox logs the blocked script; that is the point of the test.
   await page.context().close();
 });
@@ -207,36 +228,73 @@ test("mockups: compare, enlarge, choose, borrow; nothing inside them runs or loa
 test("figures: a flow and a drawing on a question, an option and a reply", async () => {
   const s = session("figures", "form"), d = JSON.parse(readFileSync(s, "utf8")), draw = '<svg viewBox="0 0 200 60"><script>top.ran=1</script><rect x="1" y="1" width="90" height="58" fill="var(--surface)" stroke="var(--accent)"/><text x="12" y="35">Hall</text></svg>';
   writeFileSync(join(dirname(s), "hall.svg"), `<?xml version="1.0"?>\n${draw}`);
-  d.questions[0].figure = { flow: ["Format", { plain: "Place", technical: "Venue shortlist" }, "Booking"], here: 0 };
+  d.questions[0].figure = { flow: ["Format", { plain: "Place", verbose: "Venue shortlist" }, "Booking"], here: 0 };
   d.questions[0].options[0].figure = { file: "hall.svg", alt: "A hall with one door" };
-  d.replies = [{ to: "k1", plain: "a", technical: "b", figure: { svg: draw, alt: "The same hall" } }];
+  d.replies = [{ to: "k1", plain: "a", verbose: "b", figure: { svg: draw, alt: "The same hall" } }];
   writeFileSync(s, JSON.stringify(d));
-  const a = join(dirname(s), "a.json"); writeFileSync(a, JSON.stringify({ v: 1, session: d.id, rev: 1, tone: "technical", answers: {}, notes: [], asks: [{ id: "k1", q: "budget", text: "?" }] }));
+  const a = join(dirname(s), "a.json"); writeFileSync(a, JSON.stringify({ v: 1, session: d.id, rev: 1, tone: "verbose", answers: {}, notes: [], asks: [{ id: "k1", q: "budget", text: "?" }] }));
   for (const width of [1280, 360]) {
     const page = await open(file(qa("build", s, "--answers", a).trim()), { width });
     await page.locator("#q-format .flow li.here").getByText("Format").waitFor(); await page.getByText("Venue shortlist").waitFor();
-    for (const alt of ["A hall with one door", "The same hall"]) await eventually(async () => assert.ok(await page.getByAltText(alt).evaluate((e) => e.naturalWidth > 0)));
+    for (const [id, alt] of [["format", "A hall with one door"], ["budget", "The same hall"]]) await eventually(async () => { await to(page, id); assert.ok(await page.getByAltText(alt).evaluate((e) => e.naturalWidth > 0)); });
+    await to(page, "format");
     assert.equal(await page.evaluate("!!window.ran"), false); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (shots) await page.locator("#q-format").screenshot({ path: join(shots, `figure-${width}.png`) });
     await page.done();
   }
 });
 
+test("a mockup that cannot answer still takes comments, by position", async () => {
+  const s = session("mute", "app"), page = await open(file(qa("build", s).trim()), { width: 390, height: 800, init: () => { if (self !== top) addEventListener("message", (e) => e.stopImmediatePropagation(), true); else addEventListener("message", (e) => e.stopImmediatePropagation(), true); } });
+  await (await to(page, "home")).getByRole("button", { name: "Open Plant at a glance" }).click(); const z = page.locator("#zoom");
+  await z.locator(".cover").waitFor(); await z.locator(".cover").click({ position: { x: 60, y: 80 } }); await z.locator(".pop textarea").fill("Too big"); await z.getByRole("button", { name: "Save" }).click(); await z.locator(".pin").waitFor();
+  if (shots) await page.screenshot({ path: join(shots, "review-phone.png") });
+  await z.getByText(/Spot \d+% across/).waitFor(); await page.context().close();
+});
+
+test("date and time: pick or type, by mouse and keyboard, within limits", async () => {
+  const s = session("dates", "form"), d = JSON.parse(readFileSync(s, "utf8")), get = (id) => d.questions.find((q) => q.id === id);
+  Object.assign(get("day"), { min: "2027-03-02", max: "2027-04-20" }); Object.assign(get("start"), { min: "08:30", max: "17:00" }); for (const k of ["day", "start", "deadline"]) { delete get(k).showIf; } Object.assign(get("deadline"), { min: null, max: null }); writeFileSync(s, JSON.stringify(d));
+  for (const [width, colorScheme] of [[1280, "light"], [360, "dark"]]) {
+    const page = await open(file(qa("build", s, "-o", join(dir, `dates-${width}.html`)).trim()), { width, colorScheme, locale: "en-GB" }), value = (id) => page.evaluate((k) => JSON.parse(localStorage.getItem("qa:team-offsite")).answers[k].value, id);
+    let x;
+    assert.equal(await page.locator("input[type=date],input[type=time],input[type=datetime-local]").count(), 0);
+    x = await to(page, "day"); await x.getByRole("button", { name: "Open the calendar" }).click(); assert.ok(await x.getByRole("button", { name: "Mon 1 Mar 2027" }).isDisabled()); if (shots) await x.screenshot({ path: join(shots, `date-${width}.png`) });
+    await x.getByRole("button", { name: "Thu 4 Mar 2027" }).click(); assert.equal(await value("day"), "2027-03-04"); assert.equal(await x.locator(".field").getByRole("textbox").inputValue(), "Thu 4 Mar 2027");
+    await page.keyboard.press("Enter"); await page.keyboard.press("ArrowDown"); await page.keyboard.press("PageDown"); await page.keyboard.press("Enter"); assert.equal(await value("day"), "2027-04-11");
+    x = await to(page, "start"); await x.getByRole("button", { name: "Open the clock" }).click(); assert.ok(await x.getByRole("button", { name: "07" }).isDisabled());
+    await x.getByRole("group", { name: "Hour" }).getByRole("button", { name: "08" }).click(); assert.equal(await value("start"), "08:30"); await x.getByRole("group", { name: "Minute" }).getByRole("button", { name: "45" }).click(); assert.equal(await value("start"), "08:45"); await x.getByRole("button", { name: "Done" }).click();
+    const t = (await to(page, "deadline")).locator(".field"); await t.getByRole("textbox").fill("20/1/2027 5pm"); await page.keyboard.press("Enter"); assert.equal(await value("deadline"), "2027-01-20T17:00");
+    await t.getByRole("button", { name: "Open the calendar" }).click(); await t.getByRole("button", { name: "Clear" }).click(); await t.getByRole("button", { name: /^\w+ 15 / }).click(); await t.getByText("Now pick a time.").waitFor(); await t.getByRole("group", { name: "Hour" }).getByRole("button", { name: "14" }).click();
+    assert.match(await value("deadline"), /-15T14:00$/); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); if (shots) await t.screenshot({ path: join(shots, `datetime-${width}.png`) }); await page.keyboard.press("Escape");
+    await t.getByRole("textbox").fill("31 Feb 2027 9:00"); await page.keyboard.press("Enter"); await t.getByText(/Not clear yet/).waitFor(); assert.equal(await value("deadline"), ""); await page.done();
+  }
+});
+
+test("theme: starts on the device's setting, the button switches page and mockups, and it is remembered", async () => {
+  const s = session("theme", "app"), page = await open(file(qa("build", s).trim()), { colorScheme: "dark" }), bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert.equal(await bg(), "rgb(2, 2, 3)"); await to(page, "home"); if (shots) await page.screenshot({ path: join(shots, "home-dark.png") });
+  await page.getByRole("button", { name: "Switch to light theme" }).click(); assert.equal(await bg(), "rgb(255, 255, 255)");
+  assert.equal(await page.locator("#q-home iframe").first().contentFrame().locator("html").getAttribute("data-theme"), "light"); if (shots) await page.screenshot({ path: join(shots, "home-light.png") });
+  await page.reload(); assert.equal(await bg(), "rgb(255, 255, 255)"); await page.getByRole("button", { name: "Switch to dark theme" }).waitFor(); assert.equal(await page.locator("header,footer").getByText("MACHHUB", { exact: true }).count(), 0); await page.done();
+});
+
 test("fits a phone and a narrow side panel, in light and dark", async () => {
   const s = session("narrow", "form"), url = file(qa("build", s).trim());
   for (const [width, colorScheme] of [[360, "dark"], [720, "light"]]) {
     const page = await open(url, { width, height: 780, colorScheme });
-    await page.locator("#q-format").getByLabel("Training").check(); await page.locator("#q-people input").fill("9"); await page.locator("#q-format").getByLabel("Getting to know").check();
-    for (const tab of ["Questions", "Map", "Summary"]) { await page.locator("#tabs").getByRole("button", { name: tab }).click(); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tab} at ${width}`); await snap(page, `${width}-${tab}`); }
+    await (await to(page, "format")).getByLabel("Training").check(); await (await to(page, "people")).locator("input").fill("9"); await (await to(page, "format")).getByLabel("Getting to know").check();
+    for (const tab of ["Questions", "Map", "Spec"]) { await page.locator("#tabs").getByRole("button", { name: tab }).click(); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tab} at ${width}`); await snap(page, `${width}-${tab}`); }
     await page.locator("#tabs").getByRole("button", { name: "Map" }).click(); await page.locator("#map button").first().click(); assert.equal(await page.locator("#q-format").isVisible(), true); await page.done();
   }
 });
 
 test("check stops the mistakes an agent makes", () => {
-  const at = join(dir, "bad.json"), bad = (s) => { writeFileSync(at, JSON.stringify({ v: 1, id: "x", title: "X", ...s })); return fails("check", at); }, c = { plain: "a", technical: "b" };
-  assert.match(bad({ questions: [{ id: "a", type: "short", title: "A", clarify: { plain: "w".repeat(300), technical: "b" } }] }), /clarify.plain is 300 characters/);
+  const at = join(dir, "bad.json"), bad = (s) => { writeFileSync(at, JSON.stringify({ v: 1, id: "x", title: "X", ...s })); return fails("check", at); }, c = { plain: "a", verbose: "b" };
+  assert.match(bad({ questions: [{ id: "a", type: "short", title: "A", clarify: { plain: "w".repeat(300), verbose: "b" } }] }), /clarify.plain is 300 characters/);
   assert.match(bad({ questions: [{ id: "a", type: "short", title: "A", clarify: c, showIf: { q: "zz" } }] }), /does not exist/);
   assert.match(bad({ questions: [{ id: "a", type: "short", title: "A", showIf: { q: "b" } }, { id: "b", type: "short", title: "B", showIf: { q: "a" } }] }), /circle/);
+  assert.match(bad({ questions: [], files: [{ path: "../x.md", text: "x" }] }), /relative path/);
   assert.match(bad({ kind: "app", questions: [{ id: "ui", type: "mockup", title: "UI", options: [{ id: "a", label: "A", html: "x" }, { id: "b", label: "B", html: "x" }] }] }), /at least three mockups/);
   assert.match(bad({ questions: [{ id: "a", type: "short", title: "A", clarify: c, figure: { svg: "<svg/>" } }] }), /needs alt/);
   assert.match(bad({ questions: [{ id: "a", type: "short", title: "A", clarify: c, figure: { src: "https://example.com/a.png", alt: "x" } }] }), /needs flow, svg, or a file/);

@@ -12,8 +12,8 @@
   ],
   "questions": [
     {
-      "id": "problem", "group": "frame", "type": "single", "title": "Which problem hurts most?",
-      "clarify": { "plain": "We solve this one first. The others wait.", "technical": "Sets the target metric: stockout rate, search time or emergency spend." },
+      "id": "problem", "group": "frame", "type": "single", "topic": "Problem", "title": "Which problem hurts most?",
+      "clarify": { "plain": "We solve this one first. The others wait.", "verbose": "The choice sets what we measure and which ideas count. Empty shelves point to stock levels and reorder rules. Parts that cannot be found point to labels, locations and counting. Rush orders point to planning and supplier terms. The three are related, but a fix for one rarely fixes the others." },
       "options": [
         { "id": "empty", "label": "The shelf is empty when we need a part" },
         { "id": "find", "label": "The part is there but nobody finds it" },
@@ -21,13 +21,13 @@
       ]
     },
     {
-      "id": "success", "group": "frame", "type": "short", "title": "How will you know it worked?",
-      "clarify": { "plain": "One thing you could count or see.", "technical": "One measurable outcome with a baseline and a date." },
+      "id": "success", "group": "frame", "type": "short", "topic": "Sign of success", "title": "How will you know it worked?",
+      "clarify": { "plain": "One thing you could count or see.", "verbose": "Name something that can be counted today and again later, with a date. For example, “line stops caused by a missing part: 6 in January, 2 or fewer in March”. A clear measure lets you stop an idea that does not work, and shows whether the effort paid off." },
       "placeholder": "For example: no line stops for a missing part in March"
     },
     {
-      "id": "ideas", "group": "sort", "type": "ideas", "title": "Which ideas are worth a closer look?",
-      "clarify": { "plain": "Keep, maybe or drop. Nothing is final here.", "technical": "First-pass triage. Judge potential, not feasibility." },
+      "id": "ideas", "group": "sort", "type": "ideas", "topic": "Ideas", "title": "Which ideas are worth a closer look?",
+      "clarify": { "plain": "Keep, maybe or drop. Nothing is final here.", "verbose": "This is a first sort, not a commitment. Keep what you would like to look at more closely, even if you doubt it is feasible; cost and effort come in the next step. Choose maybe when it depends on something you do not know yet. What you drop stays on the map, so you can bring it back." },
       "dependsOn": ["problem"],
       "options": [
         { "id": "minmax", "label": "Set a minimum for the 20 parts that stop a line", "hint": "Small start, fast result" },
@@ -39,8 +39,8 @@
       ]
     },
     {
-      "id": "limit", "group": "choose", "type": "multi", "title": "What must the winner respect?",
-      "clarify": { "plain": "Rules we cannot break, so we drop ideas that do.", "technical": "Hard constraints for the shortlist." },
+      "id": "limit", "group": "choose", "type": "multi", "topic": "Limits", "title": "What must the winner respect?",
+      "clarify": { "plain": "Rules we cannot break, so we drop ideas that do.", "verbose": "These are limits that no idea may break, whatever it promises. An idea that breaks one is dropped or changed until it fits. Choose only true limits: each one removes options. For example, “the ERP stays the official record” rules out a separate stock list, but still allows a scan app that writes to the ERP." },
       "options": [
         { "id": "nobudget", "label": "No new budget this quarter" },
         { "id": "nohire", "label": "No extra work for technicians" },

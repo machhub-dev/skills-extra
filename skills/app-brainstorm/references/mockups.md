@@ -19,6 +19,13 @@ For a phone-first app, set `"device": "phone"` and design at 390 px. Every mocku
 
 Test yourself: cover the labels and squint. If two look alike, replace one.
 
+## Make every part clickable
+
+The user clicks a part to comment on it. That works with any HTML, and better if you:
+
+- give each thing one element of its own: one card, one row, one button. Do not draw several into one block or one image.
+- put `data-part="Filler 2 card"` on the main areas. That name shows in the comment instead of the part's text.
+
 ## Keep the rest the same
 
 - **Same content everywhere:** the same machines, people and numbers, so the user compares layouts and not data.

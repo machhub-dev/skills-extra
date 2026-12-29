@@ -1,6 +1,6 @@
 ---
 name: interactive-qa
-description: "Run a question-and-answer session as an interactive page in the platform's built-in browser (Claude, ChatGPT or Codex, Gemini or Antigravity) instead of a wall of questions in chat. Forms with short and long text, single and multiple choice, number, date, time and datetime; side notes, other ideas, changes of mind; explanations tunable from plain to technical; a live decision map and summary. Use when you need more than two answers from the user, when gathering requirements, planning, scoping, interviewing or deciding together, or when the user asks for a form, a questionnaire, a decision map, or an easier way to answer."
+description: "Run a question-and-answer session as an interactive page in the platform's built-in browser (Claude, ChatGPT or Codex, Gemini or Antigravity) instead of a wall of questions in chat. Forms with short and long text, single and multiple choice, number, date, time and datetime; one question at a time, with a sidebar to ask, note or suggest; explanations from plain to verbose; a live decision map; and the final spec as a folder of Markdown files. Use when you need more than two answers from the user, when gathering requirements, planning, scoping, interviewing or deciding together, or when the user asks for a form, a questionnaire, a decision map, or an easier way to answer."
 license: MPL-2.0
 compatibility: "Best with Node 18+ and a built-in browser. Falls back to a single HTML file with copy and paste."
 metadata:
@@ -34,19 +34,21 @@ Copy [`templates/session.example.json`](templates/session.example.json) to `.qa/
 - **Ask what changes the outcome.** Before each question, name the thing you would do differently for each answer. If nothing, drop it. If you can find the answer yourself, find it.
 - **Three to seven questions first.** Send more after you have read the answers. Use `showIf` for questions that only matter after a certain answer.
 - **Prefer options to typing.** Give two to five real options, and recommend one only when you have a reason. The page adds "Something else" by itself.
+- **Give each question a `topic`**: two or three words, such as "Home screen". The map and the spec use it, so they read as "Home screen: Plant at a glance".
 - **One question asks one thing.** Split anything with "and" in it.
 
 ## 3. Explain in two voices
 
-Every question carries a `clarify` with a `plain` and a `technical` text. The user moves between them with one switch, for the whole page or one question.
+Every question carries a `clarify` with a `plain` and a `verbose` text. The user moves between them with one switch, for the whole page or one question.
 
-| | Plain | Technical |
+| | Plain | Verbose |
 |---|---|---|
-| Reader | Knows the work, not the jargon | Knows the field |
-| Says | What this changes for them | The exact terms, limits and consequence |
-| Example | "How long we keep old readings. Longer costs more disk." | "Historian retention. Raw samples at 1 s need about 30 bytes each before compression." |
+| Reader | Wants to answer and move on | Wants to understand before answering |
+| Says | What this changes for them | What it means, what each way leads to, the exact terms, an example |
+| Length | One or two short sentences, 220 characters at most | Three to five sentences, 160 to 700 characters |
+| Example | "How long we keep old readings. Longer costs more disk." | "This is how long the Historian keeps raw readings before they are deleted. One tag read every second takes about 1 GB a year. A short period is cheap, but you cannot look back at last year's fault. Many plants keep raw data for three months and hourly averages for five years." |
 
-Both say the same thing. One or two short sentences, 220 characters at most; `check` refuses more. No introductions, no "please note", no repeating the title. Start `tone` where the user already talks.
+Both lead to the same answer; `verbose` is not a second question. `check` refuses texts that are too long. No introductions, no "please note", no repeating the title. Do not make up figures for an example. Start `tone` where the user already talks.
 
 ### Show it when words fail
 
@@ -85,7 +87,7 @@ Put what is new in a patch file and merge it. The open page updates at once and 
 node <skill>/scripts/qa.mjs add .qa/<topic>/session.json patch.json
 ```
 
-- **They asked about a question.** The output lists it with an id. Send `{"replies":[{"to":"<id>","plain":"…","technical":"…"}]}`, same length limit, then `wait` again. Do this first: they are stuck until you do.
+- **They asked about a question.** The output lists it with an id. Send `{"replies":[{"to":"<id>","plain":"…","verbose":"…"}]}`, same length limits, then `wait` again. Do this first: they are stuck until you do.
 - **They changed their mind.** Look under "Changed" and "Check again". Follow the new answer, and re-ask only what it really affects.
 - **They are not sure.** Do not press. Offer a default and say what it would take to change it later.
 - **They added another idea.** Say in a reply or a new question what it would mean. Do not ignore it.
@@ -93,11 +95,29 @@ node <skill>/scripts/qa.mjs add .qa/<topic>/session.json patch.json
 
 Stop asking when the open points no longer change what you would do.
 
-## 6. Close
+## 6. Write the spec
 
-1. Add `{"summary":{"text":"…"}}`: the decision in one or two sentences.
-2. Save the record: `read .qa/<topic>/session.json > decisions.md`, where the user wants it.
-3. `stop` the page.
-4. In chat, give the decision, what is still open, and the next step. Three lines, not a transcript.
+The page has a Spec view: a folder of Markdown files. It fills in `README.md`, `decisions/`, `open-points.md`, `notes.md` and the chosen mockups in `screens/` from the answers, and keeps them up to date. That is the record of what was said. You write what follows from it.
 
-Done when the summary matches the last answers, nothing under "Check again" is left unmentioned, and the page is stopped.
+1. When the open points no longer change the outcome, write the spec files next to `session.json`, for example in `draft/`. Pick only the ones this subject needs: `requirements.md`, `plan.md`, `data-model.md`. Each starts with a `#` title and can be read on its own.
+2. Add them, with a summary:
+
+   ```json
+   {
+     "summary": { "text": "What will be done, and the reason that settled it." },
+     "files": [{ "path": "spec/requirements.md", "file": "draft/requirements.md" }]
+   }
+   ```
+
+3. Tell the user the spec is ready in the Spec view, and `wait`. They read it there and can still change any answer.
+4. If they change something, the page marks your files as written before the change. Update every file it touches and add it again under the same `path`.
+
+Write requirements that someone could check: "A technician closes a request in at most three taps", not "easy to use". Use the user's words. Everything in the spec comes from an answer, or says that it is your assumption. Unknowns stay in `open-points.md`; do not hide them.
+
+## 7. Close
+
+1. Save the folder where the user wants it: `node <skill>/scripts/qa.mjs spec .qa/<topic>/session.json -o docs/<topic>`. It overwrites files of the same name, so look first if the folder exists.
+2. `stop` the page.
+3. In chat, give the decision, what is still open, and where the spec is. Three lines, not a transcript.
+
+Done when the spec matches the last answers, nothing under "Check again" is left unmentioned, and the page is stopped.

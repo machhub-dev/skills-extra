@@ -1,6 +1,6 @@
 ---
 name: decision-map
-description: "Map a decision live as the user makes it: which choices lead where, paths not taken, changes of mind with their reasons, open points, and a clear summary at the end. Runs on the interactive-qa page and writes a decision record. Use when someone has to choose between options that affect each other, compare trade-offs, untangle a complicated decision, record why something was decided, or asks for a decision map, decision tree, decision log or ADR."
+description: "Map a decision live as the user makes it: which choices lead where, paths not taken, changes of mind with their reasons, open points, and the decision record at the end. Runs on the interactive-qa page and writes a decision record. Use when someone has to choose between options that affect each other, compare trade-offs, untangle a complicated decision, record why something was decided, or asks for a decision map, decision tree, decision log or ADR."
 license: MPL-2.0
 metadata:
   related_skills: "interactive-qa, brainstorm-board, app-brainstorm"
@@ -43,11 +43,11 @@ After each `wait`, look at three things in this order:
 2. **Changed.** The reason is often a new constraint. If it is, it belongs in the goal.
 3. **Contradictions.** Two answers that cannot both hold. Name both and ask which one gives way. Do not pick for them.
 
-Refresh `summary.text` when the direction changes. The page marks an old summary as written before the latest change, so do not leave it stale at the end.
+Refresh `summary.text` when the direction changes. It opens the spec, so do not leave it stale at the end.
 
 ## 4. Write the record
 
-`qa.mjs read` gives the record: decided, changed and why, not sure, open, other ideas, notes. Save it, and add above it only what the page cannot know:
+The page already keeps the details: every answer, what changed and why, what is open. Add one file, `decision.md`, to `files`, with only what the page cannot know:
 
 ```markdown
 **Decision:** <one sentence>
@@ -56,6 +56,6 @@ Refresh `summary.text` when the direction changes. The page marks an old summary
 **Look at it again if:** <the fact that would change it>
 ```
 
-If the repository keeps decision records, follow its format and folder.
+Save the folder with `qa.mjs spec`. If the repository keeps decision records, follow its format and folder for `decision.md`.
 
 Done when someone who was not there could read the record and say what was chosen, what was given up, and what would reopen it.

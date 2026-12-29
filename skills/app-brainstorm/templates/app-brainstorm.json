@@ -13,8 +13,8 @@
   ],
   "questions": [
     {
-      "id": "outcome", "group": "purpose", "type": "single", "title": "What should get better first?",
-      "clarify": { "plain": "The first version does this one job well.", "technical": "Sets the primary workflow and the metric the first release is judged on." },
+      "id": "outcome", "group": "purpose", "type": "single", "topic": "First goal", "title": "What should get better first?",
+      "clarify": { "plain": "The first version does this one job well.", "verbose": "This picks the main workflow, and with it the first screen and the number the release is judged on. Quick reporting is measured in seconds per report. Planning is measured in jobs finished on time. Seeing what is down is measured in minutes until someone reacts. The other two can follow in a later version." },
       "options": [
         { "id": "report", "label": "Reporting a fault is quick", "hint": "Operators on the floor" },
         { "id": "plan", "label": "Work is planned and shared out", "hint": "The maintenance planner" },
@@ -22,8 +22,8 @@
       ]
     },
     {
-      "id": "device", "group": "purpose", "type": "single", "title": "Where will people mostly use it?",
-      "clarify": { "plain": "This decides the size of buttons and how much fits on a screen.", "technical": "Primary viewport and input method. The other sizes still work." },
+      "id": "device", "group": "purpose", "type": "single", "topic": "Main device", "title": "Where will people mostly use it?",
+      "clarify": { "plain": "This decides the size of buttons and how much fits on a screen.", "verbose": "The main device sets the size of the controls and how much fits on one screen. A phone suits people who move around, with one task at a time. A shared tablet needs large buttons and a quick way to switch users. A desktop fits lists and planning side by side. The other sizes will still work, but are not designed first." },
       "options": [
         { "id": "phone", "label": "Phone" },
         { "id": "tablet", "label": "Shared tablet or panel on the line" },
@@ -31,23 +31,23 @@
       ]
     },
     {
-      "id": "source", "group": "data", "type": "multi", "title": "How does a request start?",
-      "figure": { "flow": ["Something starts it", "Request", { "plain": "Someone is told", "technical": "Assigned, technician notified in the app" }, "Fixed and closed"], "here": 0, "alt": "A request starts, someone is told, and it is fixed and closed. This question is about the start." },
-      "clarify": { "plain": "By a person, by the machine, or both.", "technical": "A form writes to a collection; a tag change can trigger a MACHHUB process that creates the request." },
+      "id": "source", "group": "data", "type": "multi", "topic": "How requests start", "title": "How does a request start?",
+      "figure": { "flow": ["Something starts it", "Request", { "plain": "Someone is told", "verbose": "Assigned, technician notified in the app" }, "Fixed and closed"], "here": 0, "alt": "A request starts, someone is told, and it is fixed and closed. This question is about the start." },
+      "clarify": { "plain": "By a person, by the machine, or both.", "verbose": "A form lets a person create the request, which is stored as a record in a MACHHUB collection. A machine signal means a tag in the namespace changes, for example a fault bit going to 1, and a MACHHUB process creates the request. A schedule does the same at fixed times, for planned service. You can combine them, but each one adds rules against duplicates." },
       "options": [
         { "id": "form", "label": "Someone fills in a form", "recommended": true },
-        { "id": "tag", "label": "A machine signal raises it", "hint": { "plain": "The machine reports its own fault", "technical": "UNS tag change starts a process" } },
-        { "id": "schedule", "label": "On a schedule", "hint": { "plain": "Every week, every month", "technical": "Cron-triggered process" } }
+        { "id": "tag", "label": "A machine signal raises it", "hint": { "plain": "The machine reports its own fault", "verbose": "UNS tag change starts a process" } },
+        { "id": "schedule", "label": "On a schedule", "hint": { "plain": "Every week, every month", "verbose": "Cron-triggered process" } }
       ]
     },
     {
-      "id": "signal", "group": "data", "type": "short", "title": "Which machine signal should raise a request?",
-      "clarify": { "plain": "The name on the machine's screen is fine.", "technical": "Exact UNS topic if you have it, plus the value that means a fault." },
+      "id": "signal", "group": "data", "type": "short", "topic": "Machine signal", "title": "Which machine signal should raise a request?",
+      "clarify": { "plain": "The name on the machine's screen is fine.", "verbose": "MACHHUB needs the exact topic of the tag in the namespace and the value that means a fault, for example “Filling/Filler2/Status = 3”. The name on the machine's screen is enough for now; the topic can be looked up later. Signals that flicker need a delay, such as 30 seconds, or they create many requests for one fault." },
       "showIf": { "q": "source", "has": "tag" }
     },
     {
-      "id": "roles", "group": "data", "type": "multi", "title": "Who may close a request?",
-      "clarify": { "plain": "Everyone else can still see it.", "technical": "Becomes a close action on a feature in MACHHUB permissions, granted per group." },
+      "id": "roles", "group": "data", "type": "multi", "topic": "Who may close", "title": "Who may close a request?",
+      "clarify": { "plain": "Everyone else can still see it.", "verbose": "Closing says that the work is done and the machine is safe to use, so it should be limited. In MACHHUB it becomes an action in the permissions, given to one or more groups. If technicians close their own work, it is fast. If the shift lead closes it, there is a second check, but requests can stay open after a shift ends." },
       "options": [
         { "id": "tech", "label": "The technician who did the work" },
         { "id": "lead", "label": "The shift lead" },
@@ -55,8 +55,8 @@
       ]
     },
     {
-      "id": "home", "group": "screens", "type": "mockup", "title": "Which home screen fits best?", "device": "desktop", "cssFile": "mockups/machhub.css",
-      "clarify": { "plain": "Pick the one you would want open all day. You can borrow parts of the others.", "technical": "Chooses the information architecture: status-first, queue-first or time-first." },
+      "id": "home", "group": "screens", "type": "mockup", "topic": "Home screen", "title": "Which home screen fits best?", "device": "desktop", "cssFile": "mockups/machhub.css",
+      "clarify": { "plain": "Pick the one you would want open all day. You can borrow parts of the others.", "verbose": "This decides what people see first and how the app is organised. Status first puts the machines up front and suits a shared screen. Queue first puts the jobs up front and suits whoever hands out work. Time first shows who does what and when. Open each one, click any part that does not fit and say why; parts can be combined in the next round." },
       "dependsOn": ["outcome", "device"],
       "options": [
         { "id": "board", "label": "Plant at a glance", "hint": "Machines first. What is down stands out.", "file": "mockups/plant-board.html", "pros": ["Seen from across the room"], "cons": ["Shows little about each job"] },
@@ -65,8 +65,8 @@
       ]
     },
     {
-      "id": "surface", "group": "delivery", "type": "single", "title": "Does it need its own app?",
-      "clarify": { "plain": "A ready-made dashboard is quicker. An app can do more.", "technical": "Built-in dashboard for live values and charts; hosted SDK app for forms, workflow and custom UI." },
+      "id": "surface", "group": "delivery", "type": "single", "topic": "App or dashboard", "title": "Does it need its own app?",
+      "clarify": { "plain": "A ready-made dashboard is quicker. An app can do more.", "verbose": "A MACHHUB dashboard shows live values, charts and tables, and is set up without code, often within a day. A MACHHUB app is a web app built on the MACHHUB SDK; it can have forms, steps, photos and its own screens, and takes longer to build and maintain. If people need to enter or approve anything, choose the app." },
       "other": false,
       "options": [
         { "id": "app", "label": "A MACHHUB app", "hint": "Forms, steps and custom screens", "recommended": true },
@@ -74,8 +74,8 @@
       ]
     },
     {
-      "id": "pilot", "group": "delivery", "type": "date", "title": "When should the first line start using it?",
-      "clarify": { "plain": "One line first, then the rest.", "technical": "Pilot start. It caps the scope of the first release." }
+      "id": "pilot", "group": "delivery", "type": "date", "topic": "Pilot start", "title": "When should the first line start using it?",
+      "clarify": { "plain": "One line first, then the rest.", "verbose": "This is the day one line starts using it for real work, with the others to follow once it runs well. The date limits how much fits into the first version: two weeks allow one main screen and a form, six weeks allow planning and reports too. Avoid a week with a shutdown or an audit, when nobody has time to give feedback." }
     }
   ]
 }
