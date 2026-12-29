@@ -3,7 +3,7 @@ name: decision-map
 description: "Map a decision live as the user makes it: which choices lead where, paths not taken, changes of mind with their reasons, open points, and the decision record at the end. Runs on the interactive-qa page and writes a decision record. Use when someone has to choose between options that affect each other, compare trade-offs, untangle a complicated decision, record why something was decided, or asks for a decision map, decision tree, decision log or ADR."
 license: MPL-2.0
 metadata:
-  related_skills: "interactive-qa, brainstorm-board, app-brainstorm"
+  related_skills: "interactive-qa, think-first, brainstorm-board, app-brainstorm"
 ---
 
 # Decision map

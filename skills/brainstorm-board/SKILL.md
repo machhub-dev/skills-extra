@@ -1,9 +1,9 @@
 ---
 name: brainstorm-board
-description: "Brainstorm on a sticky-note board that stays clear: agree on the problem, see distinct ideas as notes, add your own, have the assistant rate, sort and group them all, then mark them yourself and make the final choice. Runs on the interactive-qa page, on every platform, with a live map. Works for one person, or for a team on the same network. Also for sticky notes, a whiteboard or a retrospective. Use when the user wants to brainstorm, explore options, generate ideas, think something through, or is stuck and needs directions to react to. For an app or a user interface, use app-brainstorm."
+description: "Brainstorm on a sticky-note board that stays clear: agree on the problem, see distinct ideas as notes, add your own, have the assistant rate, sort and group them all, then mark them yourself and make the final choice. Runs on the interactive-qa page, on every platform, with a live map. Works for one person, or for a team on the same network. Also for sticky notes, a whiteboard or a retrospective. Use when the user wants to brainstorm, explore options, generate ideas, or is stuck and needs directions to react to. For an app or a user interface, use app-brainstorm."
 license: MPL-2.0
 metadata:
-  related_skills: "interactive-qa, decision-map, app-brainstorm"
+  related_skills: "interactive-qa, think-first, decision-map, app-brainstorm"
 ---
 
 # Brainstorm board
@@ -19,6 +19,8 @@ A brainstorm gets muddy when inventing and judging happen at once. Here they are
 | **Rate** | You | They press "Send for rating". You score, recommend, sort and group every idea |
 | **Decide** | User | They mark each idea keep, maybe or drop beside your rating, then make the final choice on the board |
 | **First step** | User | You add one question for what happens this week, and a date |
+
+If `think-first` left a brief, it is the frame: skip those questions and rate against the brief.
 
 Send Frame and List together: the page asks them in order. Put the limits before the ideas, because you rate against them. The page enforces the order of List, Rate and Decide; `"review": false` on the question turns that off and is only for a page nobody will rate.
 

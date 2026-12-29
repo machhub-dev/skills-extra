@@ -4,7 +4,7 @@ description: "Ask the user questions on an interactive page in the built-in brow
 license: MPL-2.0
 compatibility: "Best with Node 18+ and a built-in browser. Falls back to a single HTML file with copy and paste."
 metadata:
-  related_skills: "decision-map, brainstorm-board, app-brainstorm"
+  related_skills: "think-first, decision-map, brainstorm-board, app-brainstorm"
 ---
 
 # Interactive Q&A
@@ -18,7 +18,7 @@ You write questions as a small JSON file; a ready-made page asks them and gives 
 - Do not repeat questions, answers or the spec in chat. They are on the page.
 - Open a reference only when a step here sends you to it.
 
-For a map of dependent choices, many ideas, or an app, also read `decision-map`, `brainstorm-board` or `app-brainstorm`. One of them, not all.
+To question a goal before planning, map dependent choices, collect many ideas, or plan an app, also read `think-first`, `decision-map`, `brainstorm-board` or `app-brainstorm`. One of them, not all.
 
 ## 1. Pick how the page opens
 

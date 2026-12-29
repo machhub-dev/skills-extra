@@ -1,0 +1,51 @@
+{
+  "v": 1,
+  "id": "second-warehouse",
+  "title": "Before we plan a second warehouse",
+  "goal": "Settle what problem we are solving, and whether a second warehouse is the answer.",
+  "tone": "plain",
+  "groups": [
+    { "id": "problem", "title": "Problem", "about": "What goes wrong today, before any solution." },
+    { "id": "sure", "title": "How sure", "about": "What has to be true for this to work." }
+  ],
+  "questions": [
+    {
+      "id": "wrong", "group": "problem", "type": "single", "topic": "What goes wrong", "title": "What goes wrong today that a second warehouse should fix?",
+      "clarify": { "plain": "If the real trouble is something else, a new building will not fix it.", "balanced": "Each of these has a different fix. A building helps when space is truly short, but not when stock is old, hard to find or in the wrong place.", "verbose": "A second warehouse is a solution, so this asks for the problem behind it. Truly short space points to more room, bought or rented. Old stock points to clearing and buying less. Goods that take too long to find point to layout and labels. Late deliveries far away point to a location, which could also be a partner's. Each needs a different plan and a very different budget." },
+      "options": [
+        { "id": "space", "label": "Goods stand in the aisles", "hint": "There is no free place on most days" },
+        { "id": "late", "label": "Deliveries to far customers arrive late", "hint": "Distance is the trouble, not space" },
+        { "id": "find", "label": "It takes too long to find things", "hint": "The goods are there, but not where they should be" }
+      ]
+    },
+    {
+      "id": "nothing", "group": "problem", "type": "single", "topic": "If we do nothing", "title": "What happens if nothing changes for a year?",
+      "clarify": { "plain": "This shows how urgent it is, and how much it is worth spending.", "balanced": "If little happens, a smaller step or waiting may be the better choice. If it costs customers or safety, speed matters more than the perfect solution.", "verbose": "Doing nothing is always one of the choices, and it sets the price of the others. If the trouble stays small, waiting or a cheap step is sensible. If orders are lost or people get hurt, quick relief such as rented space may have to come before any building. If nobody can say, that is worth finding out before money is spent." },
+      "options": [
+        { "id": "annoying", "label": "Annoying, but we manage" },
+        { "id": "orders", "label": "We lose orders" },
+        { "id": "safety", "label": "Someone could get hurt" },
+        { "id": "unknown", "label": "Nobody has worked it out" }
+      ]
+    },
+    {
+      "id": "oldstock", "group": "sure", "type": "single", "topic": "Old stock", "title": "How much of the stock has not moved in a year?",
+      "clarify": { "plain": "If it is a lot, clearing it may give you the space you need.", "balanced": "The plan assumes the space is filled with goods you need. If much of it stands still, clearing it is faster and cheaper than a building, but someone must agree to write it off.", "verbose": "A second warehouse only makes sense if the first one is full of goods that move. Stock that has not moved in a year takes space, money and counting time. Clearing it can free room within weeks, at the price of writing off its value. The stock system can usually show this with the date of the last movement, so it is quick to check." },
+      "options": [
+        { "id": "little", "label": "Very little" },
+        { "id": "lot", "label": "A large part" },
+        { "id": "unknown", "label": "Nobody has checked", "hint": "A list by date of last movement would show it" }
+      ]
+    },
+    {
+      "id": "limits", "group": "sure", "type": "multi", "topic": "Fixed limits", "title": "What may not change, whatever we do?",
+      "optional": true,
+      "clarify": { "plain": "Only true limits. Each one rules out some answers.", "balanced": "A limit saves time, because we drop what breaks it. But a wish that is written down as a limit can rule out the best answer, so choose only what is really fixed.", "verbose": "These hold for any solution, a building or not. For example, no new staff this year rules out a second site that needs its own crew, but still allows a rented hall nearby or a partner who runs it. Choose only what is really fixed, by law, by contract or by a decision that will not be opened again. Wishes can go in a note." },
+      "options": [
+        { "id": "staff", "label": "No new staff this year" },
+        { "id": "stop", "label": "Deliveries may not stop during a move" },
+        { "id": "budget", "label": "No large spending before the new budget" }
+      ]
+    }
+  ]
+}

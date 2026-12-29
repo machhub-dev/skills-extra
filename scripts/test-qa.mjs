@@ -21,7 +21,7 @@ import { promisify } from "node:util";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const cli = join(root, "skills/interactive-qa/scripts/qa.mjs");
-const samples = { form: "interactive-qa/templates/session.example.json", ideas: "brainstorm-board/templates/brainstorm.json", app: "app-brainstorm/templates/app-brainstorm.json" };
+const samples = { form: "interactive-qa/templates/session.example.json", ideas: "brainstorm-board/templates/brainstorm.json", app: "app-brainstorm/templates/app-brainstorm.json", think: "think-first/templates/think-first.json" };
 const { chromium } = createRequire(join(root, "tests/app/package.json"))(process.env.PW_MODULE ?? "@playwright/test");
 const shots = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
@@ -525,6 +525,22 @@ test("fits a phone and a narrow side panel, in light and dark", async () => {
     for (const tab of ["Questions", "Map", "Spec"]) { await page.locator("#tabs").getByRole("button", { name: tab }).click(); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tab} at ${width}`); await snap(page, `${width}-${tab}`); }
     await page.locator("#tabs").getByRole("button", { name: "Map" }).click(); await page.locator("#map button").first().click(); assert.equal(await page.locator("#q-format").isVisible(), true); await page.done();
   }
+});
+
+test("think first: gaps, one challenge, a verdict, then the brief", async () => {
+  const s = session("think", "think"), page = await open(qa("start", s, "--port", "0").trim()), c = { plain: "What it changes.", balanced: "What it changes, and the price of it.", verbose: "w ".repeat(90) };
+  const add = (x) => { const p = join(dirname(s), "add.json"); writeFileSync(p, JSON.stringify(x)); qa("add", s, p); };
+  try {
+    await (await to(page, "wrong")).getByLabel("Goods stand in the aisles").check(); await (await to(page, "nothing")).getByLabel("We lose orders").check(); await (await to(page, "oldstock")).getByLabel("Nobody has checked").check(); await snap(page, "think-1");
+    await page.locator("#send").click(); const got = await wait(s, 8); assert.match(got, /Nobody has checked/); assert.match(got, /We lose orders/);
+    add({ groups: [{ id: "verdict", title: "Verdict" }], questions: [
+      { id: "challenge", group: "sure", type: "single", topic: "Clear out first", title: "Nobody has checked the old stock. Could clearing it be enough?", clarify: c, options: [{ id: "maybe", label: "It could be" }, { id: "no", label: "No, and I know why" }] },
+      { id: "verdict", group: "verdict", type: "single", topic: "Verdict", title: "So, what do we do?", clarify: c, dependsOn: ["challenge", "oldstock"], options: [{ id: "go", label: "Go ahead" }, { id: "find", label: "Find out first", hint: "List the stock by last movement", recommended: true }] }] });
+    await (await to(page, "challenge")).getByLabel("It could be").check(); await (await to(page, "verdict")).getByLabel("Find out first").check(); await snap(page, "think-2"); await page.locator("#send").click(); assert.match(await wait(s, 8), /Find out first/);
+    add({ files: [{ path: "spec/brief.md", text: "**Goal:** Goods never stand in the aisles.\n\n**Verdict:** Find out first." }] }); await (await spec(page, "spec/brief.md")).getByText("Goods never stand in the aisles.").waitFor();
+    // A fact that turns up later puts the verdict in question.
+    await (await to(page, "oldstock")).getByLabel("Very little").check(); await page.locator("#send").click(); assert.match(await wait(s, 8), /Check again[\s\S]*what do we do\?/); await page.done();
+  } finally { qa("stop", s); }
 });
 
 test("check stops the mistakes an agent makes", () => {
