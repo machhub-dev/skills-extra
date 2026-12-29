@@ -16,14 +16,16 @@
 // text the page's Copy button gives.
 //
 // Files next to session.json: session.answers.json (the user's, written by the
-// page), session.server.json (address and token), session.seen.json (what wait
+// page), session.files/ (what they attached), session.server.json (address and token), session.seen.json (what wait
 // has already reported). The agent owns session.json; the page never writes it.
 
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { basename, dirname, join, resolve } from "node:path";
+import { Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
@@ -41,6 +43,11 @@ if (!cmd || !file || cmd === "--help") die("Usage: qa.mjs check|start|serve|wait
 const path = resolve(file);
 const beside = (name) => join(dirname(path), `${basename(path, ".json")}.${name}.json`);
 const ANSWERS = beside("answers"), SERVER = beside("server"), SEEN = beside("seen");
+const FILES = join(dirname(path), `${basename(path, ".json")}.files`);
+// Attached files are kept as <id>-<name>. Pictures and films may open in the
+// browser; anything else is only ever downloaded.
+const held = (id) => { const n = existsSync(FILES) && readdirSync(FILES).find((x) => x.startsWith(`${id}-`)); return n ? join(FILES, n) : null; };
+const SHOWN = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", bmp: "image/bmp", svg: "image/svg+xml", mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime", ogv: "video/ogg" };
 const json = (p, or) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch (e) { if (or !== undefined && e.code === "ENOENT") return or; throw new Error(`${p}: ${e.message}`); } };
 // Write beside and rename, so a reader never sees half a file.
 const put = (p, data, mode) => { const tmp = `${p}.${process.pid}.tmp`; writeFileSync(tmp, typeof data === "string" ? data : JSON.stringify(data, null, 2) + "\n", { mode }); renameSync(tmp, p); };
@@ -76,6 +83,8 @@ function answers(s) {
   if (a.session !== s.id) die(`These answers are for session "${a.session}", not "${s.id}".`);
   return { ...QA.fresh(s), ...a };
 }
+// The answers, saying where on this computer each attached file is.
+const placed = (a) => ({ ...a, files: list(a.files).map((f) => ({ ...f, where: held(f.id) || undefined })) });
 const fill = (data) => page.replace(/(<script type="application\/json" id="qa-data">)[\s\S]*?(<\/script>)/, (_, a, b) => `${a}\n${JSON.stringify(data).replace(/</g, "\\u003c")}\n${b}`)
   .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${String(data.session.title).replace(/&/g, "&amp;").replace(/</g, "&lt;")}</title>`);
 const alive = async (i) => { try { return (await fetch(`http://127.0.0.1:${i.port}/api/ping?t=${i.token}`, { signal: AbortSignal.timeout(1500) })).ok; } catch { return false; } };
@@ -94,11 +103,27 @@ async function serve() {
     if (req.headers.origin && ![`http://127.0.0.1:${port}`, `http://localhost:${port}`].includes(req.headers.origin)) return end(403, "Wrong origin");
     if (url.searchParams.get("t") !== token) return end(403, "Open the full link from the chat, with its ?t= part.");
     last = Date.now();
-    if (req.method === "GET" && url.pathname === "/") return end(200, fill({ session, answers: json(ANSWERS, null), server: true }), "text/html; charset=utf-8", { "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; img-src data:; font-src data: https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'none'" });
+    if (req.method === "GET" && url.pathname === "/") return end(200, fill({ session, answers: json(ANSWERS, null), server: true }), "text/html; charset=utf-8", { "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; img-src data: blob: 'self'; media-src blob: 'self'; font-src data: https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'none'" });
     if (req.method === "GET" && url.pathname === "/api/ping") return end(200, "ok");
     if (req.method === "GET" && url.pathname === "/api/events") {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store" });
       res.write(`data: ${JSON.stringify(session)}\n\n`); clients.add(res); req.on("close", () => clients.delete(res)); return;
+    }
+    const id = (url.pathname.match(/^\/api\/files\/([a-z0-9]{1,12})$/) || [])[1];
+    if (id && req.method === "GET") {
+      const at = held(id); if (!at) return end(404, "Not found");
+      const total = statSync(at).size, type = SHOWN[at.split(".").pop().toLowerCase()], m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ""), from = m ? +m[1] : 0, last = m && m[2] ? Math.min(+m[2], total - 1) : total - 1;
+      if (m && from > last) return end(416, "", "text/plain", { "content-range": `bytes */${total}` });
+      res.writeHead(m ? 206 : 200, { "content-type": type || "application/octet-stream", "content-length": Math.max(0, last - from + 1), "accept-ranges": "bytes", ...(m && { "content-range": `bytes ${from}-${last}/${total}` }), ...(!type && { "content-disposition": "attachment" }), "content-security-policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'; media-src 'self'; img-src 'self' data:", "x-content-type-options": "nosniff", "cache-control": "no-store", "referrer-policy": "same-origin" });
+      if (!total) return res.end(); pipeline(createReadStream(at, { start: from, end: last }), res).catch(() => {}); return;
+    }
+    if (id && req.method === "DELETE") { const at = held(id); if (at) rmSync(at); return end(204); }
+    if (id && req.method === "POST") {
+      const max = QA.MAX.server * 1024 * 1024; if (Number(req.headers["content-length"]) > max) { end(413, "Too large"); req.destroy(); return; }
+      if (held(id)) return end(409, "Already there");
+      mkdirSync(FILES, { recursive: true, mode: 0o700 }); const tmp = join(FILES, `.${id}.part`); let got = 0;
+      pipeline(req, new Transform({ transform(d, _, next) { got += d.length; next(got > max ? new Error("Too large") : null, d); } }), createWriteStream(tmp, { mode: 0o600 })).then(() => { renameSync(tmp, join(FILES, `${id}-${QA.safe(url.searchParams.get("name"))}`)); end(204); }).catch(() => { rmSync(tmp, { force: true }); if (!res.headersSent && !res.destroyed) end(500, "Not saved"); });
+      return;
     }
     if (req.method === "POST" && url.pathname === "/api/answers") {
       let body = "", big = false; req.setEncoding("utf8");
@@ -139,7 +164,7 @@ const commands = {
   async wait() {
     const until = Date.now() + Number(value("--timeout", 540)) * 1000;
     for (;;) {
-      const s = load(), a = answers(s), seen = json(SEEN, { rev: 0, asks: [] });
+      const s = load(), a = placed(answers(s)), seen = json(SEEN, { rev: 0, asks: [] });
       const sent = a.sent && a.sent.rev > seen.rev, asks = QA.waiting(s, a).filter((k) => !seen.asks.includes(k.id));
       if (sent || asks.length) {
         put(SEEN, { rev: sent ? a.sent.rev : seen.rev, asks: [...seen.asks, ...asks.map((k) => k.id)] });
@@ -160,10 +185,14 @@ const commands = {
     }
     checked(structuredClone(s)); put(path, s); console.log(`✓ ${s.questions.length} questions; the open page updates by itself.`);
   },
-  read() { const s = load(), a = answers(s); console.log(flag("--json") ? JSON.stringify(a, null, 2) : QA.markdown(s, a)); },
+  read() { const s = load(), a = placed(answers(s)); console.log(flag("--json") ? JSON.stringify(a, null, 2) : QA.markdown(s, a)); },
   spec() {
     const s = checked(), out = value("-o"); if (!out) die("Say where: spec <session.json> -o DIR");
-    for (const f of QA.files(s, answers(s))) { const to = resolve(out, f.path); mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, f.text); console.log(join(out, f.path)); }
+    for (const f of QA.files(s, placed(answers(s)))) {
+      const to = resolve(out, f.path);
+      if (f.att && !f.att.where) { console.log(`! ${join(out, f.path)} is missing: ${f.att.asset ? `read asset ${f.att.asset}` : "ask the user for the file"}, save it as ${join(FILES, `${f.att.id}-${f.att.as}`)}, then run spec again.`); continue; }
+      mkdirSync(dirname(to), { recursive: true }); if (f.att) copyFileSync(f.att.where, to); else writeFileSync(to, f.text); console.log(join(out, f.path));
+    }
   },
   inline() { console.log(JSON.stringify(checked())); },
   build() {

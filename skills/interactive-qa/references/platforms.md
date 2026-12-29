@@ -21,15 +21,17 @@ If your tool kills background processes when a command ends, run `serve` as a ba
 
 The server listens on `127.0.0.1` only and refuses requests without the token in the URL. The page loads its fonts from Google Fonts and falls back to system fonts offline. Nothing else leaves the computer.
 
+Attached files are saved in `<session>.files/` next to the session, up to 200 MB each.
+
 ## Claude artifact
 
 For Claude in the cloud, on claude.ai or in Cowork, where the user cannot reach your `localhost`.
 
 1. `qa.mjs build session.json -o page.html`. It contains the page and the first questions.
 2. Publish `page.html` as an artifact. It starts private to the user.
-3. Declare the capabilities `{"db": {}, "sample": {}}` for it. `db` stores answers. `sample` lets "Ask about this" get a short answer from Claude inside the page, without a turn in the chat. Without them the page still works, with the Copy button.
+3. Declare the capabilities `{"db": {}, "sample": {}, "assets": {}}` for it. `db` stores answers. `assets` stores attached files, up to 32 MB each: images, video, PDF, and text such as CSV or Markdown. The page shows the reason when a file is refused. `sample` lets "Ask about this" get a short answer from Claude inside the page, without a turn in the chat. Without them the page still works, with the Copy button.
 4. Ask the user to say "done" in the chat when they have sent their answers.
-5. Read the document `answers/main` from the artifact's database. Save it to a file and run `qa.mjs read session.json --answers answers.json` for the readable version.
+5. Read the document `answers/main` from the artifact's database. Save it to a file and run `qa.mjs read session.json --answers answers.json` for the readable version. Attachments are listed with an asset id: read each with your asset tool (large ones in parts). To put them in the spec folder, run `spec`; it names the file to save each one as.
 6. For follow-ups, `add` to your `session.json`, then write the output of `qa.mjs inline session.json` to the document `session/main`. The open page updates by itself. Do not republish for new questions: that reloads the page.
 
 One artifact holds one person's answers. For several people, publish one each.
@@ -46,6 +48,7 @@ Because each round costs the user a paste:
 
 - Put the whole conversation you can foresee in one page, and let `showIf` open the right questions.
 - The user presses "Copy for the chat" and pastes. The text holds the readable answers and, at the end, a `json qa-answers` block with the full state.
+- Attached files cannot travel with the pasted text. The page tells the user to add them to the chat themselves, and has "Copy image" for pasted screenshots. If a listed file did not arrive, ask for it.
 - For another round, or to add the `files` of the spec, change only the session block. Previews can lose their storage when they reload, so put the pasted state in too: `{"session": {…}, "answers": {…}}`. `build --answers pasted.txt` does this for you.
 
 If the preview blocks the clipboard, the page shows the text to copy by hand. If the preview shows nothing at all, offer the HTML file to open in a normal browser. If that fails as well, ask the questions in chat, a few at a time, with the same plain and verbose explanations.

@@ -9,7 +9,7 @@
 
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { get } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -169,6 +169,61 @@ test("works where storage and the clipboard are blocked, as in a sandboxed previ
   const f = page.frameLocator("iframe"); await f.locator('#next').click(); await f.locator("#next").click(); await f.locator("#q-people input").fill("12");
   await f.getByRole("button", { name: "Copy for the chat" }).click();
   await f.getByLabel("Text to copy").waitFor(); assert.match(await f.getByLabel("Text to copy").inputValue(), /12 people/);
+});
+
+// Paste as the browser delivers it: files, and the text that came with them.
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+const paste = (page, on, files, text = "") => page.locator(on).first().evaluate((el, [files, text]) => { const d = new DataTransfer(); for (const [n, t, b] of files) d.items.add(new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], n, { type: t })); if (text) d.setData("text/plain", text); return el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); }, [files, text]);
+const b64 = (t) => Buffer.from(t).toString("base64");
+
+test("attachments over the local server: pasted, dropped and chosen, kept on disk and copied into the spec", async () => {
+  const s = session("attach", "app"), url = qa("start", s, "--port", "0").trim(), page = await open(url), store = s.replace(".json", ".files");
+  try {
+    let x = await to(page, "outcome"); await paste(page, "body", [["image.png", "image/png", PNG]]); await x.getByText("Pasted image 1.png").waitFor();
+    await x.locator(".clip img").evaluate((i) => i.decode());
+    const chosen = page.waitForEvent("filechooser"); await x.getByRole("button", { name: "Attach a file" }).click(); await (await chosen).setFiles([{ name: "../../evil name.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n") }, { name: "clip.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(3e6, 7) }]);
+    await x.getByText("clip.mp4").waitFor(); await x.getByText("2.9 MB").waitFor(); assert.equal(await x.locator(".clip").count(), 3);
+    // Text copied from a spreadsheet brings a picture along: in a text box the text wins. A copied file brings only its own name.
+    const box = "#q-outcome .qside textarea"; assert.equal(await paste(page, box, [["image.png", "image/png", PNG]], "one\ttwo"), true); assert.equal(await paste(page, box, [["plan.pdf", "application/pdf", b64("%PDF")]], "plan.pdf"), false); await x.getByText("plan.pdf").waitFor();
+    await x.getByRole("button", { name: "Remove plan.pdf" }).click(); await eventually(async () => assert.equal(readdirSync(store).length, 3));
+    // Dropped on the next question; pasted on one mockup; on the whole session.
+    await to(page, "device"); await page.evaluate(() => { const d = new DataTransfer(); d.items.add(new File(["hello"], "Pasted.txt")); document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: d, bubbles: true, cancelable: true })); }); await page.locator("#q-device").getByText("Pasted.txt").waitFor();
+    x = await to(page, "home"); await x.locator(".shot").first().click(); await paste(page, "#zoom", [["image.png", "image/png", PNG]]); await page.locator("#zoom .clip").getByText("Pasted image 2.png").waitFor(); 
+    // The mockup has the focus after a click in it: a paste there still arrives.
+    const inside = page.locator("#sheet iframe").contentFrame().locator("body"); await inside.getByText("Torque drifting").waitFor(); await inside.evaluate((el, b) => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], "in.png", { type: "image/png" })); el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); }, PNG);
+    await page.locator("#zoom .clip").getByText("in.png").waitFor(); if (shots) await page.screenshot({ path: join(shots, "attach-mock.png") }); await page.locator("#zoom").getByRole("button", { name: "Remove in.png" }).click(); await page.locator("#zoom .done").click();
+    await page.getByRole("button", { name: "Side note" }).click(); await paste(page, "#nt", [["site.txt", "text/plain", b64("x")]]); await page.locator("#notes .clip").getByText("site.txt").waitFor(); await page.locator("#notes").getByRole("button", { name: "Cancel" }).click();
+    await page.reload(); x = await to(page, "outcome"); await x.locator(".clip img").evaluate((i) => i.decode()); await snap(page, "attach");
+    await x.getByRole("button", { name: "Open Pasted image 1.png" }).click(); await page.locator("#copy img").waitFor(); await page.locator("#copy").getByRole("button", { name: "Close" }).click();
+    await page.getByRole("button", { name: "Send answers" }).click(); const got = await wait(s, 8);
+    assert.match(got, /\*\*Pasted-image-1\.png\*\* \(image\/png, 1 KB\) \(on: What should get better first\?\): `.*session\.files\/\w+-Pasted-image-1\.png`/); assert.match(got, /Pasted-image-2\.png.*, Plant at a glance\)/); assert.match(got, /\*\*evil-name\.csv\*\*/); assert.match(got, /\*\*site\.txt\*\* \(text\/plain, 1 KB\): /);
+    const f = await spec(page, "decisions/01-purpose.md"); await f.getByRole("button", { name: "Pasted-image-1.png" }).click(); await f.locator("img").evaluate((i) => i.decode()); await snap(page, "attach-spec");
+    const out = join(dirname(s), "out"); qa("spec", s, "-o", out); assert.deepEqual(readdirSync(join(out, "attachments")).sort(), ["Pasted-image-1.png", "Pasted-image-2.png", "Pasted.txt", "clip.mp4", "evil-name.csv", "site.txt"].sort()); assert.equal(readFileSync(join(out, "attachments/clip.mp4")).length, 3e6); assert.equal(existsSync(join(dirname(s), "..", "evil name.csv")), false);
+    // The file route needs the token, gives parts of a film, and never opens an unknown type.
+    const id = (n) => readdirSync(store).find((x) => x.endsWith(n)).split("-")[0], at = (n) => url.replace("/?", `/api/files/${id(n)}?`);
+    assert.equal((await fetch(at("clip.mp4").replace(/t=.*/, "t=no"))).status, 403); const part = await fetch(at("clip.mp4"), { headers: { range: "bytes=10-19" } }); assert.equal(part.status, 206); assert.equal((await part.arrayBuffer()).byteLength, 10);
+    assert.equal((await fetch(at(".csv"))).headers.get("content-disposition"), "attachment"); assert.match((await fetch(at(".png"))).headers.get("content-security-policy"), /^sandbox/); assert.equal((await fetch(url.replace("/?", "/api/files/..%2Fsession?"))).status, 404);
+    await page.done();
+  } finally { qa("stop", s); }
+});
+
+test("attachments in a Claude artifact go to its storage, and a plain file says to hand them over", async () => {
+  const s = session("assets", "app"), html = file(qa("build", s).trim());
+  let page = await open(html, { init: () => {
+    const docs = window.docs = {}, up = window.up = [], gone = window.gone = [], snapOf = (p) => ({ exists: !!docs[p], data: () => docs[p] });
+    const db = { doc: (p) => ({ get: async () => snapOf(p), set: async (d) => { docs[p] = structuredClone(d); }, onSnapshot: (f) => f(snapOf(p)) }) };
+    const assets = { upload: async (b) => { if (/zip/.test(b.type)) throw Object.assign(new Error("This kind of file is not supported."), { code: "unsupported_type" }); up.push(b.name); return { id: `as${up.length}`, url: "" }; }, delete: async (i) => gone.push(i) };
+    window.claude = { use: async (n) => ({ db, assets })[n] || null };
+  } });
+  let x = await to(page, "outcome"); await paste(page, "body", [["image.png", "image/png", PNG], ["a.zip", "application/zip", b64("PK")]]);
+  await x.getByText("a.zip was not accepted. This kind of file is not supported.").waitFor(); await x.getByRole("button", { name: "Dismiss" }).click(); await x.getByText("Pasted image 1.png").waitFor();
+  await page.getByRole("button", { name: "Send answers" }).click(); await eventually(async () => assert.equal(await page.evaluate('docs["answers/main"].files[0].asset'), "as1"));
+  const a = join(dirname(s), "a.json"); writeFileSync(a, JSON.stringify(await page.evaluate('docs["answers/main"]'))); assert.match(qa("read", s, "--answers", a), /Pasted-image-1\.png.*: asset `as1`/);
+  const out = join(dirname(s), "out"), miss = qa("spec", s, "--answers", a, "-o", out).match(/read asset as1, save it as (.+?), then/)[1]; mkdirSync(dirname(miss)); writeFileSync(miss, Buffer.from(PNG, "base64")); qa("spec", s, "--answers", a, "-o", out); assert.ok(existsSync(join(out, "attachments/Pasted-image-1.png")));
+  await x.getByRole("button", { name: "Remove Pasted image 1.png" }).click(); await eventually(async () => assert.deepEqual(await page.evaluate("gone"), ["as1"])); await page.done();
+
+  page = await open(html); x = await to(page, "outcome"); await paste(page, "body", [["image.png", "image/png", PNG]]); await x.getByText("Add it to the chat yourself.").waitFor(); await x.getByRole("button", { name: "Copy image" }).waitFor();
+  await page.reload(); await (await to(page, "outcome")).getByText("Pasted image 1.png").waitFor(); await page.done();
 });
 
 test("a Claude artifact: answers go to its database, questions arrive from it, clarifications are instant", async () => {
