@@ -45,7 +45,7 @@ async function open(url, { width = 1280, height = 900, init, ...more } = {}) {
   // The page must read well without its web fonts, and tests must not need the network.
   if (!shots) await ctx.route(/^https:/, (r) => r.fulfill({ contentType: "text/css", body: "" }));
   page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  if (init) await page.addInitScript(init);
+  if (init) await page.addInitScript(...[init].flat());
   await page.goto(url); page.done = async () => { assert.deepEqual(errors, []); await ctx.close(); }; return page;
 }
 // One question shows at a time: walk to it with Back and Next, as a person would.
@@ -257,6 +257,16 @@ test("a board: list first, the assistant rates, sorts and groups, then the user 
   } finally { qa("stop", s); }
 });
 
+test("a long group name shows in full, on a phone too, and in a browser that cannot size the box itself", async () => {
+  const long = "Bigger changes that need the whole team to agree first", s = session("names", "ideas"), url = file(qa("build", s).trim());
+  for (const [width, old] of [[1280, false], [1280, true], [390, true]]) {
+    const page = await open(url, { width, init: [(o) => { if (o) { const f = CSS.supports.bind(CSS); CSS.supports = (...a) => a[0] !== "field-sizing" && f(...a); } window.claude = { use: async (n) => (n === "sample" ? { json: async (t) => ({ summary: "S", groups: [{ name: "Bigger changes that need the whole team to agree first", ideas: [...t.matchAll(/"id":"([\w-]+)","idea"/g)].map((m, i) => ({ id: m[1], score: 3, why: "w", pick: !i })) }] }) } : null) }; }, old] });
+    const x = await to(page, "ideas"); await x.getByRole("button", { name: "Send for rating" }).click(); const name = x.getByLabel("Name of group 1"), whole = () => eventually(async () => assert.ok(await name.evaluate((e) => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth), `cut off at ${width}`));
+    await name.waitFor(); assert.equal(await name.inputValue(), long); await whole(); if (!old) await snap(page, "names"); const tall = (await name.boundingBox()).height;
+    await name.fill("Later"); await whole(); assert.ok((await name.boundingBox()).height < tall || width < 500); await name.press("Enter"); assert.equal(await name.inputValue(), "Later"); assert.equal(await name.evaluate((e) => document.activeElement === e), false); await page.done();
+  }
+});
+
 test("a board is rated inside a Claude artifact, or by pasting where there is no way back", async () => {
   const s = session("rated2", "ideas"), url = file(qa("build", s).trim());
   const page = await open(url, { init: () => { window.claude = { use: async (n) => (n === "sample" ? { json: async (t) => { window.asked = t; const ids = [...t.matchAll(/"id":"([\w-]+)","idea"/g)].map((m) => m[1]); return { summary: "S", groups: [{ name: "All", ideas: ids.map((id, i) => ({ id, score: i ? 2 : 5, why: "w".repeat(200), pick: !i })) }] }; } } : null) }; } });
@@ -352,12 +362,33 @@ test("attachments say which field they were added in: an option, a note, an idea
     await part(); assert.equal(await z.locator(".pop .clip").count(), 0); await paste(page, "#zoom .pop textarea", pic("part.png")); await z.locator(".pop").getByText("part.png").waitFor(); if (shots) await page.screenshot({ path: join(shots, "fields-mock.png") }); await z.locator(".pop textarea").fill("Too small"); await z.locator(".pop").getByRole("button", { name: "Save" }).click(); await z.locator(".pins").getByText("(1 file)").waitFor();
     await paste(page, "#zoom .panel label:nth-of-type(1) textarea", pic("screen.png")); await z.getByText("screen.png").waitFor(); await z.getByLabel("Comment on all of them").evaluate((e) => { e.id = "all"; }); await paste(page, "#all", pic("all.png")); await z.getByText("all.png").waitFor(); await z.locator(".done").click();
     await page.getByRole("button", { name: "Side note" }).click(); await paste(page, "#nt", pic("loose.png")); await page.locator("#notes").getByText("loose.png").waitFor(); await page.locator("#count").getByText("Adding 1 file…").waitFor(); await page.locator("#nt").fill("For later"); await page.locator("#notes").getByRole("button", { name: "Save note" }).click();
-    await added(page); await page.getByRole("button", { name: "Send answers" }).click(); const got = await wait(s, 8), on = (n) => (got.match(new RegExp(`\\*\\*${n}\\.png\\*\\* \\(.*?\\) \\(on: (.*)\\): `)) || [, "missing"])[1];
+    await added(page); await page.getByRole("button", { name: "Send answers" }).click(); await page.locator("#count").getByText(/^Sent/).waitFor(); const got = await wait(s, 8), on = (n) => (got.match(new RegExp(`\\*\\*${n}\\.png\\*\\* \\(.*?\\) \\(on: (.*)\\): `)) || [, "missing"])[1];
     const Q = "What should get better first?, ", H = JSON.parse(readFileSync(s)).questions.find((q) => q.id === "home").title;
     assert.deepEqual(["opt", "whole", "note", "idea", "ask", "gone", "part", "screen", "all", "loose"].map(on), [`${Q}Reporting a fault is quick`, `${Q}the answer`, `${Q}the note “Like the old board”`, `${Q}the idea “(See the attachment)”`, `${Q}the question asked, “Like this one?”`, "missing", `${H}, Plant at a glance, the comment on the part “Torque drifting”`, `${H}, Plant at a glance`, `${H}, all of the mockups`, "the note “For later”"]);
     const f = await spec(page, "decisions/01-purpose.md"); await f.getByText("note.png: the note “Like the old board”").waitFor(); await f.getByRole("button", { name: "note.png" }).click(); await f.getByText("Attached to First goal: the note “Like the old board”.").waitFor();
     // Removing a note removes its file.
     x = await to(page, "outcome"); await x.locator(".say", { hasText: "Like the old board" }).getByRole("button", { name: "Remove note", exact: true }).click(); await eventually(async () => assert.ok(!readdirSync(s.replace(".json", ".files")).some((n) => /-note\.png/.test(n)))); await page.done();
+  } finally { qa("stop", s); }
+});
+
+test("what is changed while a save is on its way is kept, on a slow network", async () => {
+  const s = session("late", "app"), page = await open(qa("start", s, "--port", "0").trim()), files = () => { try { return readdirSync(s.replace(".json", ".files")); } catch { return []; } };
+  await page.route(/\/api\/answers/, async (r) => { await new Promise((ok) => setTimeout(ok, 700)); await r.continue(); });
+  try {
+    const x = await to(page, "outcome"), side = x.locator(".qside"); await side.getByRole("button", { name: "Add a note", exact: true }).click(); const box = side.getByPlaceholder(/Side note/), going = page.waitForRequest(/\/api\/answers/);
+    await paste(page, "#q-outcome .drawer:not([hidden]) textarea", [["note.png", "image/png", PNG]]); await box.fill("Like the old board"); await going; await side.getByRole("button", { name: "Save note" }).click();
+    await eventually(async () => { const a = JSON.parse(readFileSync(s.replace(".json", ".answers.json"))), f = a.files[0]; assert.equal(f.to, a.notes[0].id); assert.equal(f.field, undefined); });
+    await page.waitForTimeout(300); assert.equal(files().length, 1); await side.locator(".say").getByText("note.png").waitFor(); await side.getByRole("button", { name: "Remove note", exact: true }).click(); await eventually(async () => assert.equal(files().length, 0)); await page.done();
+  } finally { qa("stop", s); }
+});
+
+test("one press on Send counts once, on a slow network", async () => {
+  const s = session("once", "think"), page = await open(qa("start", s, "--port", "0").trim());
+  await page.route(/\/api\/answers/, async (r) => { await new Promise((ok) => setTimeout(ok, 500)); await r.continue(); });
+  try {
+    await (await to(page, "wrong")).getByLabel("Goods stand in the aisles").check(); await page.locator("#send").click(); await page.locator("#count").getByText(/^Sent/).waitFor(); assert.match(await wait(s, 8), /Goods stand/);
+    await (await to(page, "nothing")).getByLabel("We lose orders").check(); await page.waitForTimeout(600); await (await to(page, "oldstock")).getByLabel("Very little").check(); await page.waitForTimeout(1800); assert.match(await wait(s, 0), /Nothing new/);
+    await page.locator("#send").click(); await page.locator("#count").getByText(/^Sent/).waitFor(); const got = await wait(s, 8); assert.match(got, /We lose orders/); assert.match(got, /Very little/); await page.done();
   } finally { qa("stop", s); }
 });
 

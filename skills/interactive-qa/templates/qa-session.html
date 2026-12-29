@@ -75,7 +75,7 @@ body:not([data-view=sum]) #sum,body[data-view=sum] :is(#form,#side){display:none
 .stick .seg{background:var(--bg);display:flex;border-color:var(--edge)}.stick .seg button{flex:1;min-height:34px;padding:0 4px;font-size:14px}.stick :is(select,input:not([type=radio],[type=checkbox])){min-height:34px;padding:4px 8px;font-size:14px;border-color:var(--edge);border-radius:8px;width:100%;background:var(--bg);color:inherit}.stick textarea{min-height:64px;padding:8px;font-size:15px}.stick .in{font-size:14px;color:inherit}.stick .clips{grid-template-columns:1fr;margin:0}.stick .clip .pre{height:76px}
 .rated{display:grid;gap:4px;font-size:14px}.rated .row{gap:4px 10px}.dots{display:inline-flex;gap:3px;vertical-align:1px;margin-right:7px}.dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor}.dots i.on{background:currentColor}.rec{font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:999px;padding:1px 9px}.stage{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;padding:14px}.stage h3{font-size:16px;margin:0}.stage .pickone{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.stage .pickone:has(:checked){border-color:var(--acc);background:var(--pick)}
 .wall{display:grid;gap:12px;margin-top:12px}.pile{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--soft);display:grid;gap:10px;align-content:start}.pile.over,.newpile.over{border-color:var(--acc);background:var(--pick);box-shadow:0 0 0 1px var(--acc)}.pile .notes{display:grid;gap:10px;align-content:start;align-items:start;min-height:44px}.pile.loose .notes:has(>p){min-height:0}.pile.loose .notes{grid-template-columns:repeat(auto-fill,minmax(min(100%,196px),1fr))}
-.piles{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,226px),1fr));align-items:start}.pile .top{display:flex;gap:6px;align-items:center}.pile .top input{font-weight:600}.pile .top button{width:44px;padding:0;background:none;border-color:transparent}.newpile{min-height:110px;border:2px dashed var(--line);border-radius:14px;background:none;width:100%;color:var(--dim);white-space:normal}
+.piles{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,226px),1fr));align-items:start}.pile .top{display:flex;gap:6px;align-items:start}.pile .top textarea{font-weight:600;min-height:46px;line-height:1.35;resize:none;overflow:hidden;overflow-wrap:anywhere}.pile .top button{width:44px;flex:none;padding:0;background:none;border-color:transparent}.newpile{min-height:110px;border:2px dashed var(--line);border-radius:14px;background:none;width:100%;color:var(--dim);white-space:normal}
 .key{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;background:light-dark(#fdf0b8,#3b3214);border:1px solid light-dark(#ecd98a,#5c4f22)}.key.other{background:light-dark(#d8f3dc,#16351f);border-color:light-dark(#a9d8b2,#2a5a38)}#me{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:14px;color:var(--dim)}#me[hidden]{display:none}#me input{max-width:220px;min-height:36px;padding:4px 10px;font-size:15px}.key.mine{background:light-dark(#d9e7ff,#152a52);border-color:light-dark(#b0caf8,#2b4a85)}
 @media(hover:none){.stick .seg button,.stick select{min-height:44px!important}}
 @media(max-width:1599px){.q.wide{grid-template-columns:minmax(0,1fr);gap:20px}.q.wide .qside{border-left:0;border-top:1px solid var(--line);padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0 24px;align-items:start}.q.wide .talk{grid-column:1/-1}}
@@ -748,7 +748,7 @@ function ideas(q) {
     how.textContent = { list: "List everything first, also the odd ones. Rating comes after.", wait: "", rate: "Drag notes into groups, or use the list on each note." }[r.stage];
     if (!rate) return wall.replaceChildren(h("section", { className: "pile loose" }, h("p", { className: "small", role: "status" }, `${all.length} ideas so far.`), h("div", { className: "notes" }, all.map(note))), stage(r, all));
     wall.replaceChildren(!r.off && (r.late || all.some((o) => !r.of[o.id])) ? stage(r, all) : "", r.got?.summary ? h("p", {}, r.got.summary) : "", pile("loose", "", h("p", { className: "small", role: "status" }, `${all.length} notes: ${n("keep")} to keep, ${n("maybe")} maybe, ${n("drop")} dropped.`), of("")),
-      h("div", { className: "piles" }, groups.map((g, i) => { const name = h("input", { type: "text", placeholder: `Name group ${i + 1}`, "aria-label": `Name of group ${i + 1}`, "data-k": `g:${g.id}`, maxLength: 60 }); name.value = g.name; name.oninput = () => { B().groups.find((x) => x.id === g.id).name = name.value; save(); paint(); for (const x of wall.querySelectorAll(`option[value="${g.id}"]`)) x.textContent = `In: ${name.value || `Group ${i + 1}`}`; };
+      h("div", { className: "piles" }, groups.map((g, i) => { const name = h("textarea", { rows: 1, placeholder: `Name group ${i + 1}`, "aria-label": `Name of group ${i + 1}`, "data-k": `g:${g.id}`, maxLength: 60 }); name.value = g.name; grow(name); name.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); name.blur(); } }; name.oninput = () => { if (/\n/.test(name.value)) name.value = name.value.replace(/\s*\n\s*/g, " "); B().groups.find((x) => x.id === g.id).name = name.value; save(); paint(); for (const x of wall.querySelectorAll(`option[value="${g.id}"]`)) x.textContent = `In: ${name.value || `Group ${i + 1}`}`; };
         return pile("", g.id, h("div", { className: "top" }, name, h("button", { type: "button", "aria-label": `Undo group: ${g.name || i + 1}. Its notes stay.`, title: "Undo this group. Its notes stay.", onclick: () => { const x = B(); x.groups = x.groups.filter((y) => y.id !== g.id); for (const k in x.at) if (x.at[k] === g.id) delete x.at[k]; changed(); } }, icon("close"))), of(g.id)); }),
         drops(h("button", { type: "button", className: "newpile", onclick: () => group() }, "New group. Click, or drop a note here."), (id) => group(id))), r.off ? "" : decide(all, v));
   }
@@ -1106,6 +1106,12 @@ function paint() {
   for (const [g, qs] of build.groups) { const vis = qs.filter((q) => all.includes(q)), s = $(`s-${g.id || "more"}`); if (s) { s.hidden = !vis.length; s.className = `${vis.every((q) => q.optional || ["done", "parked"].includes(QA.status(S, st, q))) ? "done" : ""}${vis.some((q) => q.id === cur) ? " now" : ""}`; } }
   for (const c of dialogClips) c.update(); map(); spec(); foot();
 }
+// A text box as tall as its text, also where the browser cannot do that by itself.
+function grow(t) {
+  if (CSS.supports("field-sizing", "content")) { t.style.fieldSizing = "content"; return; }
+  const fit = () => { if (!t.offsetWidth) return; t.style.height = "auto"; t.style.height = `${t.scrollHeight + 2}px`; };
+  t.addEventListener("input", fit); new ResizeObserver(fit).observe(t);
+}
 function jump(id) { if (!id || !cards[id]) return; cur = id; view("q"); paint(); scrollTo(0, 0); $(`t-${id}`).focus({ preventScroll: true }); const m = $("map").querySelector("[aria-current]"), k = $("stick"); if (m && k.scrollHeight > k.clientHeight) k.scrollTop += m.getBoundingClientRect().top - k.getBoundingClientRect().top - k.clientHeight / 3; }
 function move(n) { if (document.body.dataset.view !== "q") return jump(cur); const all = order(), to = all[all.findIndex((q) => q.id === cur) + n]; if (to) jump(to.id); else if (n > 0) { view("sum"); paint(); scrollTo(0, 0); $("sum").focus({ preventScroll: true }); } }
 let rows = [];
@@ -1224,9 +1230,13 @@ const take = (x) => { if (x && x.session === S.id && x.rev > st.rev) { adopt(x);
 // with what this page has not sent yet on top. A field being typed in is drawn
 // again when it is left.
 const stale = new Set();
+// The number of a sending is the server's to give, so it is never a change of ours.
+let flying = null; const real = (ops) => ops.filter((o) => o.p[0] !== "sent" || o.p[1] !== "rev"), ours = () => real(QA.diff(base, clone(st)));
 function merge(x) {
   if (!x || x.session !== S.id || x.rev < base.rev) return;
-  const mine = QA.diff(base, clone(st)), next = QA.patch(clone(x), mine); base = x;
+  // What this page sent and the server now has is no longer a change of ours; what came after it is.
+  if (flying && !real(QA.diff(x, QA.patch(clone(x), clone(flying)))).length) { base = QA.patch(clone(base), clone(flying)); flying = null; }
+  const mine = ours(), next = QA.patch(clone(x), mine); base = x;
   const news = QA.diff(clone(st), next).filter((o) => ["answers", "notes", "asks", "files", "sent"].includes(o.p[0])); if (!news.length) return;
   QA.patch(st, news); for (const o of news) if (o.p[0] === "answers") { if (o.p[1]) stale.add(o.p[1]); else for (const id in st.answers) stale.add(id); } else if (o.p[0] === "asks") for (const q of S.questions) if (q.type === "ideas") stale.add(q.id);
   paint(); refresh();
@@ -1250,8 +1260,8 @@ if (boot.server) {
   // One at a time, so each sends only what the one before did not.
   let line = Promise.resolve(); const own = ["answers", "notes", "asks", "files", ...(boot.host ? ["sent", "tone", "tz", "at"] : [])];
   link = "server"; bridge = { save: () => (line = line.catch(() => {}).then(async () => {
-    const ops = QA.diff(base, clone(st)).filter((o) => own.includes(o.p[0])); if (!ops.length) return;
-    const r = await fetch(`/api/answers?t=${t}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ session: S.id, ops }) }); if (!r.ok) throw r.status; merge(await r.json());
+    const ops = ours().filter((o) => own.includes(o.p[0])); if (!ops.length) return; flying = ops;
+    const r = await fetch(`/api/answers?t=${t}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ session: S.id, ops }) }); if (!r.ok) throw r.status; merge(await r.json()); flying = null;
   })) };
   if (boot.shared) { const n = h("input", { type: "text", maxLength: 40, placeholder: "So others know who wrote what", "aria-label": "Your name" }); n.value = me.name;
     n.onchange = () => { me.name = n.value.trim(); try { localStorage.setItem("qa:me", JSON.stringify(me)); } catch { /* until the page closes */ } for (const x of [...st.notes, ...st.asks, ...Object.values(st.answers).flatMap((a) => a.added || [])]) if (x.by === me.id) x.who = sign().who; save(); paint(); };
