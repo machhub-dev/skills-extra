@@ -17,6 +17,8 @@ Pick a different answer to "what does the eye land on first?" for each:
 
 For a phone-first app, set `"device": "phone"` and design at 390 px. Every mockup still has to hold at all three sizes: the user can switch.
 
+A desktop mockup has to work on a 14-inch laptop, which leaves about 1280 × 700 for the app. Everything needed for the main job, and its main action, is in view there without scrolling.
+
 Test yourself: cover the labels and squint. If two look alike, replace one.
 
 ## Make every part clickable
@@ -36,16 +38,33 @@ The user clicks a part to comment on it. That works with any HTML, and better if
 
 ## MACHHUB's look
 
-[`../templates/mockups/machhub.css`](../templates/mockups/machhub.css) carries the design system: Geist and Geist Mono, the blue `#155DFC`, light and dark, corner radii of 14 for panels and 10 for controls, hairline borders. Copy it next to your mockups and name it in `cssFile`. Its classes:
+[`../templates/mockups/machhub.css`](../templates/mockups/machhub.css) carries the design system: Geist and Geist Mono, the blue `#155DFC`, light and dark, corner radii of 14 for panels and 10 for controls, hairline borders, and the compact App sizes below. Copy it next to your mockups and name it in `cssFile`. Its classes:
 
 | Class | For |
 |---|---|
 | `bar`, `brand` | The app bar. `<div class="brand">MACHHUB</div>`, then the app's name. |
-| `btn`, `btn quiet` | Actions. One blue button per screen; the others are `quiet`. |
+| `btn`, `btn quiet` | Actions. One blue button per screen; the others are `quiet`. Add `main` for the main action of a step, `small` in a toolbar or a row. |
 | `card`, `field`, `tab`, `tab on` | Panels, form fields, filters |
+| `item`, or a plain `table` | Rows of a list or a table |
+| `touch` | Around the whole mockup, for a touch screen wider than a tablet |
 | `state running`, `warning`, `fault`, `planned` | Machine or process state: a dot and a word |
 | `kpi` | A large figure with its label |
 | `row`, `grow`, `muted`, `small`, `mono` | Layout and text |
+
+Sizes come with the classes. In a mockup's own styles, stay on the same scale:
+
+| Part | Size |
+|---|---|
+| Screen title (`h1`), one per screen | 22px |
+| Panel, card or dialog heading (`h2`) | 17px |
+| Running text | 15px |
+| Buttons, fields, tables, lists | 14px |
+| Hints (`small`) | 13px |
+| Buttons and fields | 36px tall, `small` 32px, `main` 40px |
+| Table and list rows | 36px or taller |
+| Panel padding, gap between fields and cards | 16px, 12px |
+
+On a touch screen every control and row is 44px tall. That is automatic up to 1024px wide, so the tablet and phone previews have it. A panel PC is often wider: wrap its mockup in `<div class="touch">`. For a height of your own use `var(--control)`, `var(--control-sm)`, `var(--control-lg)` or `var(--item)`, which follow along. If people find the text small, offer a size setting in the app; do not raise these.
 
 Rules that keep it MACHHUB:
 
