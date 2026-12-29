@@ -642,11 +642,34 @@ test("the spec as a zip, from the page and from the command line, with what was 
   } finally { qa("stop", s); await page.done(); }
 });
 
+test("Copy all files puts the zip on the clipboard of this computer, and downloads it where that fails", async () => {
+  const s = session("clip", "form"), at = dirname(s), fake = join(at, "clip.mjs"), said = join(at, "said.txt"), had = process.env.QA_CLIPBOARD;
+  writeFileSync(fake, `import { writeFileSync, existsSync } from "node:fs"; if (existsSync(${JSON.stringify(join(at, "broken"))})) process.exit(1); writeFileSync(${JSON.stringify(said)}, process.argv[2]);`); process.env.QA_CLIPBOARD = fake;
+  let page; try {
+    page = await open(qa("start", s, "--port", "0").trim()); await (await to(page, "avoid")).getByRole("textbox").first().fill("Long talks"); await spec(page);
+    // Pressed at once: what was just typed is in it.
+    await page.getByRole("button", { name: "Copy all files" }).click(); await page.getByText(/-spec\.zip copied\. Paste it/).waitFor();
+    const z = readFileSync(said, "utf8"), all = unzip(readFileSync(z)); assert.match(z, /-spec\.zip$/); assert.ok(Object.values(all).some((b) => b.toString().includes("Long talks")));
+    writeFileSync(join(at, "broken"), ""); const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Copy all files" }).click()]); assert.match(d.suggestedFilename(), /-spec\.zip$/); await page.getByText("downloaded instead").waitFor();
+    // A 501 is part of this: the browser reports it as an error by itself.
+  } finally { if (had === undefined) delete process.env.QA_CLIPBOARD; else process.env.QA_CLIPBOARD = had; qa("stop", s); await page?.context().close(); }
+});
+
+test("on a remote machine the zip is downloaded, never put on that machine's clipboard", async () => {
+  const s = session("away", "form"), at = dirname(s), fake = join(at, "clip.mjs"), said = join(at, "said.txt"), had = { ...process.env };
+  writeFileSync(fake, `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(said)}, "");`); Object.assign(process.env, { QA_CLIPBOARD: fake, SSH_CONNECTION: "10.0.0.2 50000 10.0.0.1 22" });
+  let page; try {
+    const url = qa("start", s, "--port", "0").trim(); page = await open(url); await spec(page); assert.equal(await page.getByRole("button", { name: "Copy all files" }).count(), 0); await page.getByRole("button", { name: "Copy all text" }).waitFor();
+    const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download as zip" }).click()]); assert.match(d.suggestedFilename(), /-spec\.zip$/);
+    assert.equal((await fetch(url.replace("/?", "/api/copy?"), { method: "POST" })).status, 403); assert.equal(existsSync(said), false); await page.done();
+  } finally { for (const k of ["QA_CLIPBOARD", "SSH_CONNECTION"]) if (had[k] === undefined) delete process.env[k]; else process.env[k] = had[k]; qa("stop", s); }
+});
+
 test("a Claude artifact saves the zip through its own download, and has no button without it", async () => {
   const s = session("zip-claude", "ideas"), html = file(qa("build", s).trim());
   const page = await open(html, { init: () => { window.claude = { use: async (n) => (n === "downloads" ? { save: async ({ filename, data }) => { window.got = [filename, data.size]; } } : null) }; } });
   await spec(page); await page.getByRole("button", { name: "Download as zip" }).click(); await page.getByText("is on its way").waitFor(); assert.match((await page.evaluate("got"))[0], /-spec\.zip$/); await page.done();
-  const none = await open(html, { init: () => { window.claude = { use: async () => null }; } }); await spec(none); await none.getByRole("button", { name: "Copy all files" }).waitFor(); assert.equal(await none.getByRole("button", { name: "Download as zip" }).count(), 0); await none.done();
+  const none = await open(html, { init: () => { window.claude = { use: async () => null }; } }); await spec(none); await none.getByRole("button", { name: "Copy all text" }).waitFor(); assert.equal(await none.getByRole("button", { name: "Copy all files" }).count(), 0); assert.equal(await none.getByRole("button", { name: "Download as zip" }).count(), 0); await none.done();
   const no = await open(html, { init: () => { window.claude = { use: async (n) => (n === "downloads" ? { save: async () => { throw Object.assign(new Error("No"), { code: "declined" }); } } : null) }; } });
   await spec(no); await no.getByRole("button", { name: "Download as zip" }).click(); await no.getByText("The zip was not saved.").waitFor(); await no.done();
 });
