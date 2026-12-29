@@ -71,7 +71,15 @@ node scripts/test-templates.mjs --fetch
 node scripts/test-qa.mjs
 ```
 
-`validate.mjs` checks the skills' frontmatter, every relative link in their markdown, and the manifests. `test-templates.mjs` lays the templates out in `tests/app` as the skills tell an agent to, then typechecks them, builds the Artifact mimic, runs the skills' own Playwright specs on the simulator, and (with `--fetch`) fetches and fits real symbols. `test-qa.mjs` drives the Q&A page in a browser through each way it returns answers. CI runs all three on pull requests and on `main`; tags `v*` publish zips. Releasing works as in the core repo: bump `version` in the three versioned manifests, then tag.
+`validate.mjs` checks the skills' frontmatter, every relative link in their markdown, and the manifests. `test-templates.mjs` lays the templates out in `tests/app` as the skills tell an agent to, then typechecks them, builds the Artifact mimic, runs the skills' own Playwright specs on the simulator, and (with `--fetch`) fetches and fits real symbols. `test-qa.mjs` drives the Q&A page in a browser through each way it returns answers. CI runs all three on pull requests and on `main`; tags `v*` publish zips. Releasing works as in the core repo: bump `version` in the four versioned manifests, then tag.
+
+To list the plugin in a public directory:
+
+| Directory | Submit | What it takes |
+|---|---|---|
+| Claude | [claude.ai/directory/manage](https://claude.ai/directory/manage) | This repository, which must be public by then, and a paid plan |
+| OpenAI (ChatGPT and Codex) | [platform.openai.com/plugins](https://platform.openai.com/plugins) | `machhub-extra-plugin.zip` from the release, as a verified business |
+| Google Antigravity | [Partner intake form](https://antigravity.google/docs/build-plugins/#publish-to-the-antigravity-marketplace) | This repository, after `agy plugin validate .` |
 
 ## Licence
 

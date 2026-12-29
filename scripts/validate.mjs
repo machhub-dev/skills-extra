@@ -164,8 +164,17 @@ if ((codexPlugin.interface?.defaultPrompt ?? []).some((p) => p.length > 128)) {
   fail('.codex-plugin/plugin.json: interface.defaultPrompt entries must be at most 128 chars');
 }
 
+// Limits of OpenAI's plugin directory: https://developers.openai.com/plugins/deploy/submission-errors
+for (const [key, max] of [['displayName', 30], ['shortDescription', 30], ['longDescription', 4000], ['developerName', 80], ['category', 120], ['logo', 1024], ['composerIcon', 1024]]) {
+  const value = codexPlugin.interface?.[key];
+  if (!value || value.length > max) fail(`.codex-plugin/plugin.json: interface.${key} is required, at most ${max} chars`);
+}
+if ((codexPlugin.interface?.defaultPrompt ?? []).length > 3) fail('.codex-plugin/plugin.json: at most 3 interface.defaultPrompt entries');
+if (codexPlugin.hooks || codexPlugin.apps) fail('.codex-plugin/plugin.json: the directory refuses hooks and apps');
+
 // Branding assets are referenced by relative path — a missing file shows up as a blank card.
 const assetRefs = [
+  ['Claude plugin directory', '.claude-plugin/icon.png'],
   ['plugin.json', antigravityPlugin.logo],
   ['.cursor-plugin/plugin.json', cursorPlugin.logo],
   ['.codex-plugin/plugin.json', codexPlugin.interface?.logo],

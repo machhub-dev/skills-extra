@@ -9,6 +9,8 @@
   },
   "homepage": "https://github.com/machhub-dev/skills-extra",
   "repository": "https://github.com/machhub-dev/skills-extra",
+  "documentationUrl": "https://github.com/machhub-dev/skills-extra#readme",
+  "supportUrl": "https://github.com/machhub-dev/skills-extra/issues",
   "license": "MPL-2.0",
   "keywords": ["machhub", "scada", "hmi", "p&id", "isa-101", "svg", "animation", "uns", "mqtt", "sveltekit", "questionnaire", "brainstorming", "decision-map", "mockups"]
 }
