@@ -43,7 +43,7 @@ header>div:first-child{flex:1 1 380px}#theme{width:46px;height:46px;padding:0;di
 .steps button.done::before{background:var(--acc);border-color:var(--acc)}
 main{max-width:1560px;margin:auto;padding:0 24px 120px}#side{padding-top:28px}
 body:not([data-view=sum]) #sum,body[data-view=sum] :is(#form,#side){display:none}
-@media(min-width:1180px){body:not([data-view=sum]) main{display:grid;grid-template-columns:290px minmax(0,1fr);gap:40px}#side{grid-area:1/1;border-right:1px solid var(--line);padding-right:20px}#form{grid-area:1/2}#stick{position:sticky;top:76px;max-height:calc(100vh - 170px);overflow:auto;padding:4px}#side h2{font-size:18px}.tabs [data-v=map]{display:none}}
+@media(min-width:1180px){body:not([data-view=sum]) main{display:grid;grid-template-columns:290px minmax(0,1fr);gap:40px}#side{grid-area:1/1;border-right:1px solid var(--line);padding-right:20px}#form{grid-area:1/2}#stick{position:sticky;top:76px;max-height:calc(100vh - 170px);overflow:hidden auto;padding:4px}#side h2{font-size:18px}.tabs [data-v=map]{display:none}}
 @media(max-width:1179px){body[data-view=map] #form,body[data-view=q] #side{display:none}}
 .q{padding:28px 0 14px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:40px}.q h2{font-size:28px;outline:0;text-wrap:balance}.q h2+.dim{margin-top:6px}.q h2+.dim:empty{display:none}
 .qside{border-left:1px solid var(--line);padding-left:24px}.dr{border-bottom:1px solid var(--line)}.dr .head{width:100%;border:0;border-radius:4px;padding:0 2px;display:flex;align-items:center;justify-content:space-between;background:none;font-weight:600}.dr .head svg{width:16px;height:16px;color:var(--dim)}.dr .head[aria-expanded=true] svg{transform:rotate(90deg)}.drawer{display:grid;gap:8px;padding:2px 2px 16px}.drawer button{justify-self:start}
@@ -782,13 +782,14 @@ async function put(f, file) {
   try { return { asset: (await assets.upload(file)).id }; } catch (e) { throw `was not accepted. ${(e && e.message) || ""}`.trim(); }
 }
 async function attach(list, at) {
-  await Promise.all([...list].map(async (file) => {
+  const done = await Promise.all([...list].map(async (file) => {
     const pasted = /^image\.\w+$/.test(file.name || "image.png"), n = st.files.concat(jobs).filter((x) => /^Pasted image/.test(x.name)).length + 1;
     const f = { id: uid(), name: pasted ? `Pasted image ${n}.${(file.type.split("/")[1] || "png").replace("jpeg", "jpg")}` : file.name, type: file.type, size: file.size, ...at, at: now() }, job = { ...f };
     jobs.push(job); paint();
     try { Object.assign(f, await put(f, file)); if (!jobs.includes(job)) return forget(f); held[f.id] = { url: URL.createObjectURL(file), file }; st.files.push(f); save(); jobs.splice(jobs.indexOf(job), 1); } catch (e) { job.error = `${f.name} ${typeof e === "string" ? e : "could not be read."}`; }
-    paint();
+    paint(); return !job.error;
   }));
+  return done.every(Boolean);
 }
 const forget = (f) => { if (f.asset) assets?.delete(f.asset).catch(() => {}); else if (f.server) fetch(stored(f), { method: "DELETE" }).catch(() => {}); };
 function detach(f) {
@@ -818,7 +819,11 @@ function clips(q, on) {
 }
 // Where a pasted or dropped file belongs: the open dialog, or the question shown.
 const place = () => ($("copy").open ? null : $("notes").open || document.body.dataset.view === "sum" || !cur ? {} : { q: cur, ...($("zoom").open && { on: $("zoom").dataset.o }) });
-function receive(list) { const at = place(); if (!at || !list.length) return; attach(list, at); if (!at.q && !$("notes").open) tell("Attached to the whole session. See Side note."); }
+function receive(list) { const at = place(); if (!at || !list.length) return; 
+  // It can land below the fold: say so, and bring it into view.
+  const n = list.length > 1 ? `${list.length} files` : "File", box = () => ($("zoom").open ? $("zoom") : $("notes").open ? $("notes") : at.q ? cards[at.q].el : null)?.querySelector(".clip:last-child")?.scrollIntoView({ block: "nearest" });
+  attach(list, at).then((ok) => { box(); if (ok) tell(at.q ? `${n} attached to this question.` : `${n} attached to the whole session. See Side note.`); }); box();
+}
 document.addEventListener("paste", (e) => {
   const list = [...(e.clipboardData?.files || [])]; if (!list.length) return;
   // Copied text can bring a picture of itself along (from a spreadsheet, say): in a text box, the text wins.

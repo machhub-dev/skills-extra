@@ -180,6 +180,7 @@ test("attachments over the local server: pasted, dropped and chosen, kept on dis
   const s = session("attach", "app"), url = qa("start", s, "--port", "0").trim(), page = await open(url), store = s.replace(".json", ".files");
   try {
     let x = await to(page, "outcome"); await paste(page, "body", [["image.png", "image/png", PNG]]); await x.getByText("Pasted image 1.png").waitFor();
+    await page.locator("#count").getByText("File attached to this question.").waitFor(); await eventually(async () => assert.ok(await x.locator(".clip").evaluate((e) => e.getBoundingClientRect().bottom <= document.querySelector("footer").getBoundingClientRect().top)));
     await x.locator(".clip img").evaluate((i) => i.decode());
     const chosen = page.waitForEvent("filechooser"); await x.getByRole("button", { name: "Attach a file" }).click(); await (await chosen).setFiles([{ name: "../../evil name.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n") }, { name: "clip.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(3e6, 7) }]);
     await x.getByText("clip.mp4").waitFor(); await x.getByText("2.9 MB").waitFor(); assert.equal(await x.locator(".clip").count(), 3);
