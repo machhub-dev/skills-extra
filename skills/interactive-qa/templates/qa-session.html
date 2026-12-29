@@ -841,7 +841,7 @@ function clips(at, ask) {
     el.replaceChildren(...list.map((f) => { const see = src(f) && ["image", "video"].includes(kindOf(f)), loose = !stored(f);
       return h("div", { className: "clip", "data-id": f.id }, h(see ? "button" : "div", { className: "pre", style: "padding:0", ...(see ? { type: "button", "aria-label": `Open ${f.name}`, onclick: () => look(f) } : {}) }, preview(f)), h("div", {}, h("span", {}, f.name), h("span", { className: "dim" }, `${QA.size(f.size)}${loose && link === "copy" ? ". Add it to the chat yourself." : ""}`), opts && h("select", { "aria-label": `What ${f.name} is about`, onchange: (e) => { f.on = e.target.value || undefined; save(); paint(); } }, opts.map(([v, t]) => h("option", { value: v, selected: v === (f.on || "") }, `About: ${t}`))),
         h("span", { className: "row", style: "gap:4px 14px" }, loose && f.type === "image/png" && held[f.id] && navigator.clipboard?.write && window.ClipboardItem && small("Copy image", () => navigator.clipboard.write([new ClipboardItem({ "image/png": held[f.id].file })]).then(() => tell("Image copied. Paste it into the chat."), () => tell("This browser did not allow the copy."))), h("button", { type: "button", className: "in", "aria-label": `Remove ${f.name}`, onclick: () => detach(f) }, "Remove")))); }),
-    ...now2.map((j) => h("div", { className: "clip", "data-id": j.id }, h("div", { role: j.error ? "alert" : "status" }, h("span", {}, j.error || `Adding ${j.name}…`), small(j.error ? "Dismiss" : "Cancel", () => { jobs.splice(jobs.indexOf(j), 1); paint(); })))));
+    ...now2.map((j) => h("div", { className: "clip", "data-id": j.id }, h("div", { role: j.error ? "alert" : "status" }, h("span", {}, j.error || `Adding ${j.name}…`), small(j.error ? "Dismiss" : "Stop adding", () => { jobs.splice(jobs.indexOf(j), 1); paint(); })))));
   };
   update(); return { el, add, update };
 }
@@ -973,10 +973,10 @@ function spec() {
       h("div", { id: "file" }, h("div", { className: "row fhead" }, h("div", { style: "flex:1 1 200px" }, h("code", {}, f.path), h("p", { className: "small dim" }, f.old ? "Written in the chat, before your latest change." : f.agent ? "Written in the chat." : f.att ? `${QA.size(f.att.size)}. Attached to ${f.att.q ? `${topic(QA.byId(S, f.att.q) || {})}: ` : ""}${QA.field(S, st, f.att)}.` : "Follows your answers.")), !f.option && !f.att && [h("div", { className: "seg", role: "group", "aria-label": "Show as" }, [[false, "Preview"], [true, "Source"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(source === v), onclick: () => { source = v; spec(); } }, t))), h("button", { type: "button", onclick: () => copy(f.text, "File copied.") }, "Copy")]), h("div", { className: "md" }, body))));
   if (had) $("sum").querySelector(`[data-path="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
 }
-let flash = "";
+let flash = "", early = false;
 function foot() {
   const o = QA.outline(S, st), need = o.open.filter((x) => !x.q.optional).length, n = o.done.length;
-  $("count").textContent = trouble || flash || `${n} decided${need ? `, ${need} open` : ""}${o.recheck.length ? `, ${o.recheck.length} to check` : ""}${o.parked.length ? `, ${o.parked.length} not sure` : ""}`;
+  const going = jobs.filter((j) => !j.error).length; if (!going) early = false; $("count").textContent = trouble || (going && `Adding ${going} file${going > 1 ? "s" : ""}…${early ? " Send again when it is done." : ""}`) || flash || `${n} decided${need ? `, ${need} open` : ""}${o.recheck.length ? `, ${o.recheck.length} to check` : ""}${o.parked.length ? `, ${o.parked.length} not sure` : ""}`;
   const all = order(), i = all.findIndex((q) => q.id === cur), end = document.body.dataset.view === "sum";
   $("send").textContent = link === "copy" ? "Copy for the chat" : "Send answers"; $("send").className = end ? "go" : ""; const asking = document.body.dataset.view === "q"; $("next").textContent = !asking ? "Back to questions" : i === all.length - 1 ? "See the spec" : "Next"; $("next").className = asking ? "go" : ""; $("back").hidden = !asking; $("back").disabled = i <= 0;
 }
@@ -988,7 +988,7 @@ async function copy(text, ok) {
   }
 }
 $("send").onclick = async () => {
-  if (jobs.some((j) => !j.error)) return tell("A file is still being added. Send again in a moment.");
+  if (jobs.some((j) => !j.error)) { early = true; return foot(); } early = false;
   for (const a of Object.values(st.answers)) { if (!QA.empty(a.value)) a.settled = true; for (const x of a.history || []) x.sent = true; }
   st.sent = { rev: st.rev + 1, at: now() }; save(); paint();
   if (link === "copy") return copy(`${QA.markdown(S, st)}\n\`\`\`json qa-answers\n${JSON.stringify(st)}\n\`\`\`\n`, ((n) => (n ? `Copied. Paste it into the chat, and add your ${n > 1 ? `${n} files` : "file"} there too.` : "Copied. Paste it into the chat."))(st.files.filter((f) => !f.asset).length));
@@ -997,7 +997,7 @@ $("send").onclick = async () => {
 $("next").onclick = () => move(1); $("back").onclick = () => move(-1);
 $("note").onclick = () => {
   const t = h("textarea", { id: "nt", placeholder: "Anything on your mind" }), at = { field: "note" }, put = (kind) => () => { const v = t.value.trim() || (filesAt(at).length ? "(See the attachment)" : ""); if (v) { const id = uid(); st.notes.push({ id, kind, text: v, at: now() }); claim(at, id); save(); paint(); } $("notes").close(); };
-  const loose = st.notes.filter((n) => !n.q), c = clips(at), whole = clips({}), its = loose.map((n) => clips({ to: n.id })); dialogClips = [c, whole, ...its]; fieldOf.set($("notes"), at); $("notes").onclose = () => { dialogClips = []; };
+  const loose = st.notes.filter((n) => !n.q), c = clips(at), whole = clips({}), its = loose.map((n) => clips({ to: n.id })); dialogClips = [c, whole, ...its]; fieldOf.set($("notes"), at); $("notes").onclose = () => { dialogClips = []; $("notes").replaceChildren(); };
   $("notes").replaceChildren(h("label", { htmlFor: "nt", style: "display:block;font-weight:600;margin-bottom:8px" }, "Side note on the whole session"), t, c.add, c.el, h("div", { className: "row", style: "margin-top:12px" }, h("button", { className: "go", onclick: put("note") }, "Save note"), h("button", { onclick: put("idea") }, "Save as another idea"), h("button", { onclick: () => $("notes").close() }, "Cancel")), whole.el,
     h("div", { className: "talk" }, loose.map((n, i) => h("div", { className: "say" }, h("b", {}, n.kind === "idea" ? "Another idea" : "Side note"), n.text, its[i].el, h("div", {}, h("button", { className: "link", onclick: (e) => { filesAt({ to: n.id }).forEach(detach); st.notes = st.notes.filter((x) => x.id !== n.id); e.target.closest(".say").remove(); save(); paint(); } }, n.kind === "idea" ? "Remove idea" : "Remove note"))))));
   $("notes").showModal(); t.focus();

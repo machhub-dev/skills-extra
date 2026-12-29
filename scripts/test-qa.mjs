@@ -174,10 +174,13 @@ test("works where storage and the clipboard are blocked, as in a sandboxed previ
 // Paste as the browser delivers it: files, and the text that came with them.
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const paste = (page, on, files, text = "") => page.locator(on).first().evaluate((el, [files, text]) => { const d = new DataTransfer(); for (const [n, t, b] of files) d.items.add(new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], n, { type: t })); if (text) d.setData("text/plain", text); return el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); }, [files, text]);
+// Uploads take a moment, as on a busy computer: the page must cope with being used meanwhile.
+const slow = (page) => page.route(/\/api\/files\//, async (r) => { if (r.request().method() === "POST") await new Promise((ok) => setTimeout(ok, 300)); await r.continue(); });
+const added = (page) => eventually(async () => { assert.equal(await page.locator(".clip [role=status]").count(), 0); assert.doesNotMatch(await page.locator("#count").innerText(), /^Adding/); });
 const b64 = (t) => Buffer.from(t).toString("base64");
 
 test("attachments over the local server: pasted, dropped and chosen, kept on disk and copied into the spec", async () => {
-  const s = session("attach", "app"), url = qa("start", s, "--port", "0").trim(), page = await open(url), store = s.replace(".json", ".files");
+  const s = session("attach", "app"), url = qa("start", s, "--port", "0").trim(), page = await open(url), store = s.replace(".json", ".files"); await slow(page);
   try {
     let x = await to(page, "outcome"); await paste(page, "body", [["image.png", "image/png", PNG]]); await x.getByText("Pasted image 1.png").waitFor();
     await page.locator("#count").getByText("File attached to this question.").waitFor(); await eventually(async () => assert.ok(await x.locator(".clip").evaluate((e) => e.getBoundingClientRect().bottom <= document.querySelector("footer").getBoundingClientRect().top)));
@@ -194,9 +197,9 @@ test("attachments over the local server: pasted, dropped and chosen, kept on dis
     const inside = page.locator("#sheet iframe").contentFrame().locator("body"); await inside.getByText("Torque drifting").waitFor(); await inside.evaluate((el, b) => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], "in.png", { type: "image/png" })); el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); }, PNG);
     await page.locator("#zoom .clip").getByText("in.png").waitFor(); if (shots) await page.screenshot({ path: join(shots, "attach-mock.png") }); await page.locator("#zoom").getByRole("button", { name: "Remove in.png" }).click(); await page.locator("#zoom .done").click();
     await page.getByRole("button", { name: "Side note" }).click(); await paste(page, "#nt", [["site.txt", "text/plain", b64("x")]]); await page.locator("#notes .clip").getByText("site.txt").waitFor(); await page.locator("#notes").getByRole("button", { name: "Cancel" }).click();
-    await page.reload(); x = await to(page, "outcome"); await x.locator(".clip img").evaluate((i) => i.decode()); await snap(page, "attach");
+    await added(page); await page.reload(); x = await to(page, "outcome"); await x.locator(".clip img").evaluate((i) => i.decode()); await snap(page, "attach");
     await x.getByRole("button", { name: "Open Pasted image 1.png" }).click(); await page.locator("#copy img").waitFor(); await page.locator("#copy").getByRole("button", { name: "Close" }).click();
-    await page.getByRole("button", { name: "Send answers" }).click(); const got = await wait(s, 8);
+    await added(page); await page.getByRole("button", { name: "Send answers" }).click(); const got = await wait(s, 8);
     assert.match(got, /\*\*Pasted-image-1\.png\*\* \(image\/png, 1 KB\) \(on: What should get better first\?, the answer\): `.*session\.files\/\w+-Pasted-image-1\.png`/); assert.match(got, /Pasted-image-2\.png.*, Plant at a glance\)/); assert.match(got, /\*\*evil-name\.csv\*\*/); assert.match(got, /\*\*site\.txt\*\* \(text\/plain, 1 KB\) \(on: a note not saved yet\): /);
     const f = await spec(page, "decisions/01-purpose.md"); await f.getByRole("button", { name: "Pasted-image-1.png" }).click(); await f.locator("img").evaluate((i) => i.decode()); await snap(page, "attach-spec");
     const out = join(dirname(s), "out"); qa("spec", s, "-o", out); assert.deepEqual(readdirSync(join(out, "attachments")).sort(), ["Pasted-image-1.png", "Pasted-image-2.png", "Pasted.txt", "clip.mp4", "evil-name.csv", "site.txt"].sort()); assert.equal(readFileSync(join(out, "attachments/clip.mp4")).length, 3e6); assert.equal(existsSync(join(dirname(s), "..", "evil name.csv")), false);
@@ -209,7 +212,7 @@ test("attachments over the local server: pasted, dropped and chosen, kept on dis
 });
 
 test("attachments say which field they were added in: an option, a note, an idea, a question, a part of a mockup", async () => {
-  const s = session("fields", "app"), url = qa("start", s, "--port", "0").trim(), page = await open(url), pic = (n) => [[n, "image/png", PNG]];
+  const s = session("fields", "app"), url = qa("start", s, "--port", "0").trim(), page = await open(url), pic = (n) => [[n, "image/png", PNG]]; await slow(page);
   try {
     let x = await to(page, "outcome"); const side = x.locator(".qside"), drawer = (n) => side.getByRole("button", { name: n, exact: true });
     // On an option: dropped there, then moved with the list on the file.
@@ -226,8 +229,8 @@ test("attachments say which field they were added in: an option, a note, an idea
     await part(); await paste(page, "#zoom .pop textarea", pic("gone.png")); await z.locator(".pop").getByText("gone.png").waitFor(); await z.locator(".pop").getByRole("button", { name: "Cancel" }).click();
     await part(); assert.equal(await z.locator(".pop .clip").count(), 0); await paste(page, "#zoom .pop textarea", pic("part.png")); await z.locator(".pop").getByText("part.png").waitFor(); if (shots) await page.screenshot({ path: join(shots, "fields-mock.png") }); await z.locator(".pop textarea").fill("Too small"); await z.locator(".pop").getByRole("button", { name: "Save" }).click(); await z.locator(".pins").getByText("(1 file)").waitFor();
     await paste(page, "#zoom .panel label:nth-of-type(1) textarea", pic("screen.png")); await z.getByText("screen.png").waitFor(); await z.getByLabel("Comment on all of them").evaluate((e) => { e.id = "all"; }); await paste(page, "#all", pic("all.png")); await z.getByText("all.png").waitFor(); await z.locator(".done").click();
-    await page.getByRole("button", { name: "Side note" }).click(); await paste(page, "#nt", pic("loose.png")); await page.locator("#notes").getByText("loose.png").waitFor(); await page.locator("#nt").fill("For later"); await page.locator("#notes").getByRole("button", { name: "Save note" }).click();
-    await page.getByRole("button", { name: "Send answers" }).click(); const got = await wait(s, 8), on = (n) => (got.match(new RegExp(`\\*\\*${n}\\.png\\*\\* \\(.*?\\) \\(on: (.*)\\): `)) || [, "missing"])[1];
+    await page.getByRole("button", { name: "Side note" }).click(); await paste(page, "#nt", pic("loose.png")); await page.locator("#notes").getByText("loose.png").waitFor(); await page.locator("#count").getByText("Adding 1 file…").waitFor(); await page.locator("#nt").fill("For later"); await page.locator("#notes").getByRole("button", { name: "Save note" }).click();
+    await added(page); await page.getByRole("button", { name: "Send answers" }).click(); const got = await wait(s, 8), on = (n) => (got.match(new RegExp(`\\*\\*${n}\\.png\\*\\* \\(.*?\\) \\(on: (.*)\\): `)) || [, "missing"])[1];
     const Q = "What should get better first?, ", H = JSON.parse(readFileSync(s)).questions.find((q) => q.id === "home").title;
     assert.deepEqual(["opt", "whole", "note", "idea", "ask", "gone", "part", "screen", "all", "loose"].map(on), [`${Q}Reporting a fault is quick`, `${Q}the answer`, `${Q}the note “Like the old board”`, `${Q}the idea “(See the attachment)”`, `${Q}the question asked, “Like this one?”`, "missing", `${H}, Plant at a glance, the comment on the part “Torque drifting”`, `${H}, Plant at a glance`, `${H}, all of the mockups`, "the note “For later”"]);
     const f = await spec(page, "decisions/01-purpose.md"); await f.getByText("note.png: the note “Like the old board”").waitFor(); await f.getByRole("button", { name: "note.png" }).click(); await f.getByText("Attached to First goal: the note “Like the old board”.").waitFor();
