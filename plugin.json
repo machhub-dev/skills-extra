@@ -1,5 +1,36 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "machhub-extra",
-  "description": "Optional MACHHUB skills: SCADA screens, P&ID graphics, animation and SVG symbols on the MACHHUB runtime; interactive Q&A, decision maps and app brainstorming with UI mockups. Skills live in ./skills/."
+  "displayName": "MACHHUB Extra",
+  "version": "0.1.0",
+  "description": "SCADA screens, P&ID graphics and SVG symbols for MACHHUB, plus interactive Q&A pages, decision maps, brainstorming and app mockups.",
+  "logo": "assets/machhub-icon-padded.svg",
+  "suggestedPrompts": [
+    "Build an HMI screen for pump P-101 on MACHHUB",
+    "Draw a P&ID screen of Unit 1 with live flow",
+    "Brainstorm a maintenance app with me and show UI mockups"
+  ],
+  "author": {
+    "name": "Intellogic Technology Sdn Bhd",
+    "url": "https://github.com/machhub-dev"
+  },
+  "homepage": "https://github.com/machhub-dev/skills-extra",
+  "repository": "https://github.com/machhub-dev/skills-extra",
+  "license": "MPL-2.0",
+  "keywords": [
+    "machhub",
+    "scada",
+    "hmi",
+    "p&id",
+    "isa-101",
+    "svg",
+    "animation",
+    "uns",
+    "mqtt",
+    "sveltekit",
+    "questionnaire",
+    "brainstorming",
+    "decision-map",
+    "mockups"
+  ]
 }

@@ -125,15 +125,15 @@ const cursorMarket = readJson('.cursor-plugin/marketplace.json');
 const antigravityPlugin = readJson('plugin.json');
 
 const pluginManifests = [
-  ['.codex-plugin/plugin.json', codexPlugin, true],
-  ['.cursor-plugin/plugin.json', cursorPlugin, true],
-  ['plugin.json', antigravityPlugin, false], // Antigravity's manifest carries no version
+  ['.codex-plugin/plugin.json', codexPlugin],
+  ['.cursor-plugin/plugin.json', cursorPlugin],
+  ['plugin.json', antigravityPlugin],
 ];
-for (const [rel, manifest, hasVersion] of pluginManifests) {
+for (const [rel, manifest] of pluginManifests) {
   if (manifest.name !== claudePlugin.name) {
     fail(`${rel}: name "${manifest.name}" differs from .claude-plugin/plugin.json "${claudePlugin.name}"`);
   }
-  if (hasVersion && manifest.version !== claudePlugin.version) {
+  if (manifest.version !== claudePlugin.version) {
     fail(`${rel}: version ${manifest.version} differs from .claude-plugin/plugin.json ${claudePlugin.version}`);
   }
 }
@@ -141,6 +141,11 @@ for (const [rel, manifest, hasVersion] of pluginManifests) {
 if (antigravityPlugin.$schema !== 'https://antigravity.google/schemas/v1/plugin.json') {
   fail('plugin.json: $schema must stay https://antigravity.google/schemas/v1/plugin.json so Codex keeps using .codex-plugin/plugin.json');
 }
+// The Antigravity Marketplace refuses a listing without these: https://antigravity.google/docs/build-plugins/
+for (const key of ['displayName', 'description', 'version', 'logo', 'suggestedPrompts', 'author']) {
+  if (!antigravityPlugin[key]?.length && !antigravityPlugin[key]?.name) fail(`plugin.json: "${key}" is required by the Antigravity Marketplace`);
+}
+if ((antigravityPlugin.suggestedPrompts ?? []).length > 3) fail('plugin.json: at most 3 suggestedPrompts');
 for (const [rel, market] of [
   ['.claude-plugin/marketplace.json', claudeMarket],
   ['.agents/plugins/marketplace.json', codexMarket],
@@ -161,6 +166,7 @@ if ((codexPlugin.interface?.defaultPrompt ?? []).some((p) => p.length > 128)) {
 
 // Branding assets are referenced by relative path — a missing file shows up as a blank card.
 const assetRefs = [
+  ['plugin.json', antigravityPlugin.logo],
   ['.cursor-plugin/plugin.json', cursorPlugin.logo],
   ['.codex-plugin/plugin.json', codexPlugin.interface?.logo],
   ['.codex-plugin/plugin.json', codexPlugin.interface?.composerIcon],
