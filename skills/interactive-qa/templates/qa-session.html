@@ -538,6 +538,22 @@ var QA = (() => {
     return out.sort((a, b) => (a.path === "README.md" ? -1 : b.path === "README.md" ? 1 : a.path.localeCompare(b.path)));
   }
 
+  // A zip of [path, bytes or text], stored as they are: no library, and the same in the page and on the command line.
+  const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  const utf8 = (t) => Uint8Array.from(unescape(encodeURIComponent(String(t).toWellFormed ? String(t).toWellFormed() : t)), (c) => c.charCodeAt(0));
+  function zip(list, at = new Date()) {
+    const day = ((Math.max(at.getFullYear(), 1980) - 1980) << 9) | ((at.getMonth() + 1) << 5) | at.getDate(), time = (at.getHours() << 11) | (at.getMinutes() << 5) | (at.getSeconds() >> 1);
+    const parts = [], index = []; let pos = 0;
+    const num = (...pairs) => { const b = new Uint8Array(pairs.reduce((n, [, w]) => n + w, 0)); let i = 0; for (const [v, w] of pairs) for (let k = 0; k < w; k++) b[i++] = (v / 2 ** (8 * k)) & 255; return b; };
+    for (const [path, body] of list) {
+      const name = utf8(path), data = typeof body === "string" ? utf8(body) : body; let c = ~0; for (let i = 0; i < data.length; i++) c = CRC[(c ^ data[i]) & 255] ^ (c >>> 8);
+      const same = [[20, 2], [0x800, 2], [0, 2], [time, 2], [day, 2], [~c >>> 0, 4], [data.length, 4], [data.length, 4], [name.length, 2], [0, 2]], head = num([0x04034b50, 4], ...same);
+      index.push(num([0x02014b50, 4], [20, 2], ...same, [0, 2], [0, 2], [0, 2], [0, 4], [pos, 4]), name); parts.push(head, name, data); pos += head.length + name.length + data.length;
+    }
+    const size = index.reduce((n, b) => n + b.length, 0), all = [...parts, ...index, num([0x06054b50, 4], [0, 4], [list.length, 2], [list.length, 2], [size, 4], [pos, 4], [0, 2])];
+    const out = new Uint8Array(all.reduce((n, b) => n + b.length, 0)); let i = 0; for (const b of all) { out.set(b, i); i += b.length; } return out;
+  }
+
   const reply = (s, k) => k.reply || (s.replies || []).find((r) => r.to === k.id);
   const waiting = (s, st) => st.asks.filter((k) => k.kind !== "review" && !reply(s, k));
 
@@ -623,7 +639,7 @@ var QA = (() => {
     if (!s.opened && s.questions.filter((q) => !q.showIf).length > 12) W.push("More than 12 questions show at once. Ask fewer, or open them with showIf.");
     return { errors: E, warnings: W };
   }
-  return { TYPES, TONES, PICK, arr, same, key, fresh, ans, byId, options, empty, readWhen, when, iso, problem, visible, deps, status, label, say, tree, outline, remarks, markdown, files, attached, field, ideas, board, diff, patch, review, reviewErrors, votes, final, safe, size, MAX, reply, waiting, check, said, cause, replyTo, unheard, locked, settled, apply, edited, clip };
+  return { TYPES, TONES, PICK, arr, same, key, fresh, ans, byId, options, empty, readWhen, when, iso, problem, visible, deps, status, label, say, tree, outline, remarks, markdown, files, attached, field, ideas, board, diff, patch, review, reviewErrors, votes, final, safe, size, MAX, reply, waiting, check, said, cause, replyTo, unheard, locked, settled, apply, edited, clip, zip };
 })();
 </script>
 <script>
@@ -1109,7 +1125,7 @@ function card(q) {
 // pin), to the note, ask or comment that box became. With none, the whole session. The bytes go to the chat's computer or the artifact's storage;
 // with neither, they stay in this tab and the user hands them over.
 const held = {}, jobs = [];
-let assets = null, assetsKnown = Promise.resolve(), dialogClips = [];
+let downloads = null, assets = null, assetsKnown = Promise.resolve(), dialogClips = [];
 ICON.close = '<path d="M18 6 6 18M6 6l12 12"/>';
 ICON.clip = '<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>';
 const token = () => new URLSearchParams(location.search).get("t") || "", kindOf = (f) => (f.type || "").split("/")[0];
@@ -1314,6 +1330,23 @@ function md(text, from, has, heads) {
   }
   return out;
 }
+const inClaude = !boot.server && !!(window.claude && window.claude.use);
+// The folder as one file, with what the user attached.
+async function saveZip() {
+  const b = $("zip"), list = [], left = []; b.disabled = true;
+  try {
+    for (const f of QA.files(S, st)) {
+      if (!f.att) { list.push([`${S.id}/${f.path}`, f.text]); continue; }
+      const file = held[f.att.id]?.file, r = !file && stored(f.att) ? await fetch(stored(f.att)).catch(() => null) : null, got = file || (r && r.ok ? r : null);
+      if (got) list.push([`${S.id}/${f.path}`, new Uint8Array(await got.arrayBuffer())]); else left.push(f.att.as);
+    }
+    const name = `${S.id}-spec.zip`, data = new Blob([QA.zip(list)], { type: "application/zip" });
+    if (downloads) await downloads.save({ filename: name, data });
+    else { const url = URL.createObjectURL(data); h("a", { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+    tell(`${name} is on its way.${left.length ? ` Not in it: ${left.join(", ")}.` : ""}`);
+  } catch { tell("The zip was not saved. Try again, or copy the files."); }
+  b.disabled = false; if ($("zip")) $("zip").disabled = false;
+}
 function spec() {
   if (document.body.dataset.view !== "sum") return;
   const files = QA.files(S, st), sig = JSON.stringify([files, openFile, source, S.questions.map((q) => QA.status(S, st, q))]); if (sig === wasSpec) return; wasSpec = sig;
@@ -1325,7 +1358,7 @@ function spec() {
   if (f.option) { const q = QA.byId(S, f.q), o = q.options.find((x) => x.id === f.option), [w, t] = SIZES[q.device || "desktop"], i = frame(o, [w, t], q.css), box = h("div", { className: "shot" }, i); fit(box, i, w, t); body = [box]; }
   else if (f.att) body = src(f.att) && ["image", "video"].includes(kindOf(f.att)) ? [preview(f.att, true)] : [h("p", {}, icon("file"), ` ${f.att.name}, ${QA.size(f.att.size)}. It cannot be shown here.`)];
   else body = source ? [h("pre", { className: "src" }, f.text)] : md(f.text, f.path, (p) => files.some((x) => x.path === p), f.heads);
-  $("sum").replaceChildren(h("div", { className: "row shead" }, h("div", { style: "flex:1 1 320px" }, h("h2", {}, "Specification"), h("p", {}, left.length ? ["Still needs you: ", left.map((q, k) => [k ? ", " : "", h("button", { type: "button", className: "in", onclick: () => jump(q.id) }, topic(q))]), "."] : boot.shared && !boot.host ? "Every question is settled. The person who shared this page sends it." : "Every question is settled. Read it through, then send it.")), h("button", { type: "button", onclick: () => copy(files.filter((x) => !x.option && !x.att).map((x) => `<!-- ${x.path} -->\n${x.text}`).join("\n"), "All files copied.") }, "Copy all files")),
+  $("sum").replaceChildren(h("div", { className: "row shead" }, h("div", { style: "flex:1 1 320px" }, h("h2", {}, "Specification"), h("p", {}, left.length ? ["Still needs you: ", left.map((q, k) => [k ? ", " : "", h("button", { type: "button", className: "in", onclick: () => jump(q.id) }, topic(q))]), "."] : boot.shared && !boot.host ? "Every question is settled. The person who shared this page sends it." : "Every question is settled. Read it through, then send it.")), h("button", { type: "button", onclick: () => copy(files.filter((x) => !x.option && !x.att).map((x) => `<!-- ${x.path} -->\n${x.text}`).join("\n"), "All files copied.") }, "Copy all files"), (!inClaude || downloads) && h("button", { type: "button", id: "zip", onclick: saveZip }, "Download as zip")),
     h("div", { className: "folder" }, h("nav", { "aria-label": "Files" }, h("p", { className: "root" }, icon("folder"), S.id), branch(files, "")),
       h("div", { id: "file" }, h("div", { className: "row fhead" }, h("div", { style: "flex:1 1 200px" }, h("code", {}, f.path), h("p", { className: "small dim" }, f.old ? "Written in the chat, before your latest change." : f.agent ? "Written in the chat." : f.att ? `${QA.size(f.att.size)}. Attached to ${f.att.q ? `${topic(QA.byId(S, f.att.q) || {})}: ` : ""}${QA.field(S, st, f.att)}.` : "Follows your answers.")), !f.option && !f.att && [h("div", { className: "seg", role: "group", "aria-label": "Show as" }, [[false, "Preview"], [true, "Source"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(source === v), onclick: () => { source = v; spec(); } }, t))), h("button", { type: "button", onclick: () => copy(f.text, "File copied.") }, "Copy")]), h("div", { className: "md" }, body))));
   if (had) $("sum").querySelector(`[data-path="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
@@ -1419,6 +1452,7 @@ if (boot.server) {
   paint();
 } else if (window.claude && window.claude.use) (async () => {
   assetsKnown = window.claude.use("assets").then((a) => { assets = a; }).catch(() => {});
+  window.claude.use("downloads").then((d) => { downloads = d; wasSpec = ""; spec(); }).catch(() => {});
   window.claude.use("sample").then((s) => { sample = s; }).catch(() => {});
   const db = await window.claude.use("db"); if (!db) return;
   const mine = db.doc("answers/main"), first = await mine.get(); if (first.exists) take(first.data());

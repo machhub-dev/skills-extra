@@ -60,6 +60,7 @@ async function to(page, id) {
   assert.ok(await q.isVisible(), `question ${id}`); return q;
 }
 const spec = async (page, path) => { await page.locator("#tabs").getByRole("button", { name: "Spec" }).click(); if (path) await page.locator(`[data-path="${path}"]`).click(); return page.locator("#file"); };
+const crc32 = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; } return ~c >>> 0; };
 const file = (p) => pathToFileURL(p).href;
 const snap = async (page, name) => shots && page.screenshot({ path: join(shots, `${name}.png`), fullPage: true });
 const eventually = async (f) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i > 40) throw e; await new Promise((r) => setTimeout(r, 100)); } };
@@ -621,6 +622,39 @@ test("the last question leads to the spec, and the same button leads back", asyn
   await to(page, "ideas"); assert.equal(await next.innerText(), "See the spec"); await next.click();
   await page.locator("#file").getByText("0 of 4 decided.").waitFor(); assert.equal(await next.innerText(), "Back to questions"); assert.equal(await page.locator("#back").isVisible(), false);
   await next.click(); assert.ok(await page.locator("#q-ideas").isVisible()); assert.equal(await next.innerText(), "See the spec"); await page.done();
+});
+
+// Reads a zip by its index, and unpacks it with the system's own tool where there is one.
+const unzip = (b) => { const end = b.lastIndexOf(Buffer.from("PK\x05\x06", "latin1")), out = {}; let p = b.readUInt32LE(end + 16); for (let i = 0; i < b.readUInt16LE(end + 10); i++) { const n = b.readUInt16LE(p + 28), at = b.readUInt32LE(p + 42), size = b.readUInt32LE(p + 24), from = at + 30 + b.readUInt16LE(at + 26); out[b.toString("utf8", p + 46, p + 46 + n)] = b.subarray(from, from + size); assert.equal(crc32(out[b.toString("utf8", p + 46, p + 46 + n)]), b.readUInt32LE(p + 16)); p += 46 + n; } return out; };
+test("the spec as a zip, from the page and from the command line, with what was attached", async () => {
+  const s = session("zip", "form", (d) => { d.title = "Café, 会议"; }), page = await open(qa("start", s, "--port", "0").trim());
+  try {
+    const x = await to(page, "avoid"); await x.getByRole("textbox").first().fill("Décide 年"); await paste(page, "body", [["image.png", "image/png", PNG]]); await x.getByText("Pasted image 1.png").waitFor();
+    await eventually(() => assert.match(qa("read", s), /Décide 年[\s\S]*Pasted-image-1/)); await page.getByRole("button", { name: "Send answers" }).click(); await page.getByText("Sent. Waiting").waitFor();
+    // Still there while the page waits: reading is not changing.
+    await page.reload(); await spec(page); const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download as zip" }).click()]), id = JSON.parse(readFileSync(s, "utf8")).id;
+    assert.equal(d.suggestedFilename(), `${id}-spec.zip`); const a = unzip(readFileSync(await d.path())), z = join(dirname(s), "deep/spec.zip"); assert.match(qa("spec", s, "-o", z), /spec\.zip: \d+ files/); const b = unzip(readFileSync(z)), dir = join(dirname(s), "out"); qa("spec", s, "-o", dir);
+    assert.deepEqual(Object.keys(a), Object.keys(b)); assert.deepEqual(a[`${id}/attachments/Pasted-image-1.png`], Buffer.from(PNG, "base64"));
+    for (const p in b) { assert.deepEqual(a[p], b[p]); assert.deepEqual(b[p], readFileSync(join(dir, p.slice(id.length + 1)))); }
+    assert.match(b[`${id}/README.md`].toString(), /^# Café, 会议/); const to2 = join(dirname(s), "un"); mkdirSync(to2);
+    try { execFileSync("tar", ["-xf", "deep/spec.zip", "-C", "un"], { cwd: dirname(s), stdio: "ignore" }); } catch { try { execFileSync("unzip", ["-q", "deep/spec.zip", "-d", "un"], { cwd: dirname(s), stdio: "ignore" }); } catch { return; } }
+    assert.match(readFileSync(join(to2, id, "README.md"), "utf8"), /^# Café, 会议/);
+  } finally { qa("stop", s); await page.done(); }
+});
+
+test("a Claude artifact saves the zip through its own download, and has no button without it", async () => {
+  const s = session("zip-claude", "ideas"), html = file(qa("build", s).trim());
+  const page = await open(html, { init: () => { window.claude = { use: async (n) => (n === "downloads" ? { save: async ({ filename, data }) => { window.got = [filename, data.size]; } } : null) }; } });
+  await spec(page); await page.getByRole("button", { name: "Download as zip" }).click(); await page.getByText("is on its way").waitFor(); assert.match((await page.evaluate("got"))[0], /-spec\.zip$/); await page.done();
+  const none = await open(html, { init: () => { window.claude = { use: async () => null }; } }); await spec(none); await none.getByRole("button", { name: "Copy all files" }).waitFor(); assert.equal(await none.getByRole("button", { name: "Download as zip" }).count(), 0); await none.done();
+  const no = await open(html, { init: () => { window.claude = { use: async (n) => (n === "downloads" ? { save: async () => { throw Object.assign(new Error("No"), { code: "declined" }); } } : null) }; } });
+  await spec(no); await no.getByRole("button", { name: "Download as zip" }).click(); await no.getByText("The zip was not saved.").waitFor(); await no.done();
+});
+
+test("the list of open points goes when nothing is open, and a file of the user's own stays", () => {
+  const s = session("closed", "form", (d) => { d.questions = [{ ...d.questions.find((q) => q.type === "short" || q.type === "long"), id: "only", showIf: undefined, dependsOn: undefined, from: undefined }]; }), out = join(dirname(s), "out"), f = join(out, "open-points.md");
+  qa("spec", s, "-o", out); assert.ok(existsSync(f)); const st = { v: 1, rev: 1, answers: { only: { value: "Yes", at: "2026-01-01T00:00:00.000Z" } }, notes: [], asks: [], files: [] }; writeFileSync(join(dirname(s), "session.answers.json"), JSON.stringify(st));
+  assert.match(qa("spec", s, "-o", out), /removed: nothing is open/); assert.equal(existsSync(f), false); writeFileSync(f, "Mine"); qa("spec", s, "-o", out); assert.equal(readFileSync(f, "utf8"), "Mine");
 });
 
 test("theme: the button wins over an app that sets its own theme on the page, as Claude artifacts do", async () => {

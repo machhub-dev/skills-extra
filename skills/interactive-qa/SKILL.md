@@ -143,7 +143,7 @@ The page writes the record itself: all decisions, open points, notes, chosen moc
 
 1. Write them in `draft/`, then `add` `{"summary":{"text":"What will be done, and why."},"files":[{"path":"spec/plan.md","file":"draft/plan.md"}]}`.
 2. Say the spec is ready in the Spec view, and `wait`. If an answer changes, edit the files it touches and add those again.
-3. `qa.mjs spec <session.json> -o docs/<topic>` saves the folder. It overwrites files of the same name, so look first if it exists. Then `stop`.
+3. `qa.mjs spec <session.json> -o docs/<topic>` saves the folder. It overwrites files of the same name, so look first if it exists. For one file to send or archive, `-o <topic>-spec.zip`; the user can also press "Download as zip" in the Spec view. Then `stop`.
 4. In chat: the decision, what is open, where the spec is. Three lines.
 
 Requirements must be checkable: "closes a request in at most three taps", not "easy to use". Everything comes from an answer or is marked as your assumption.
