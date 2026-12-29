@@ -1,7 +1,7 @@
 {
   "name": "machhub-extra",
   "displayName": "MACHHUB Extra",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "SCADA on MACHHUB: HMI screens, P&ID graphics, animation and SVG symbols. Interactive Q&A, decision maps, brainstorming and UI mockups.",
   "author": {
     "name": "Intellogic Technology Sdn Bhd"
