@@ -11,7 +11,7 @@
 //                                                unless --hold
 //   unlock  <session.json>                       hand the page back with nothing to add
 //   read    <session.json> [--json]              print the answers so far
-//   spec    <session.json> -o DIR                write the spec: the folder the page shows
+//   spec    <session.json> -o DIR | FILE.zip     write the spec: the folder the page shows, or that folder as a zip
 //   build   <session.json> [-o page.html]        write one self-contained page (artifact, canvas, file)
 //   inline  <session.json>                       print the session with mockup files read in
 //   stop    <session.json>
@@ -312,12 +312,16 @@ const commands = {
     console.log(flag("--json") ? JSON.stringify(a, null, 2) : QA.markdown(s, a));
   },
   spec() {
-    const s = checked(), out = value("-o"); if (!out) die("Say where: spec <session.json> -o DIR");
+    const s = checked(), out = value("-o"), zip = /\.zip$/i.test(out || "") && [], had = join(out || "", "open-points.md"); if (!out) die("Say where: spec <session.json> -o DIR, or -o FILE.zip");
     for (const f of QA.files(s, placed(answers(s)))) {
       const to = resolve(out, f.path);
       if (f.att && !f.att.where) { console.log(`! ${join(out, f.path)} is missing: ${f.att.asset ? `read asset ${f.att.asset}` : "ask the user for the file"}, save it as ${join(FILES, `${f.att.id}-${f.att.as}`)}, then run spec again.`); continue; }
+      if (zip) { zip.push([`${s.id}/${f.path}`, f.att ? readFileSync(f.att.where) : f.text]); continue; }
       mkdirSync(dirname(to), { recursive: true }); if (f.att) copyFileSync(f.att.where, to); else writeFileSync(to, f.text); console.log(join(out, f.path));
     }
+    if (zip) { mkdirSync(dirname(resolve(out)), { recursive: true }); writeFileSync(out, QA.zip(zip)); return console.log(`${out}: ${zip.length} files`); }
+    // Nothing is open any more: the list from an earlier run would say otherwise.
+    if (existsSync(had) && !QA.files(s, answers(s)).some((f) => f.path === "open-points.md") && readFileSync(had, "utf8").startsWith("# Open points\n")) { rmSync(had); console.log(`${had} removed: nothing is open`); }
   },
   inline() { console.log(JSON.stringify(checked())); },
   build() {
